@@ -1,4 +1,15 @@
 import { HudState, RAM_TIERS } from '../types';
+import {
+  svgAlert,
+  svgBolt,
+  svgCoin,
+  svgMagnet,
+  svgPause,
+  svgShield,
+  svgTrophy,
+  svgVolumeOff,
+  svgVolumeOn,
+} from './icons';
 
 export interface HudCallbacks {
   onStart: () => void;
@@ -67,16 +78,16 @@ export class Hud {
           </div>
         </div>
         <div class="hud-actions">
-          <button class="icon-btn" id="btn-mute" title="Mute / Unmute (M)">🔊</button>
-          <button class="icon-btn" id="btn-pause" title="Pause (P)">⏸</button>
+          <button class="icon-btn" id="btn-mute" title="Mute / Unmute (M)">${svgVolumeOn}</button>
+          <button class="icon-btn" id="btn-pause" title="Pause (P)">${svgPause}</button>
         </div>
       </div>
 
-      <div class="threat-banner hidden" id="threat-banner">⚠ SAM ALTMAN IS CLOSING IN! ⚠</div>
+      <div class="threat-banner hidden" id="threat-banner">${svgAlert}<span>SAM ALTMAN IS CLOSING IN!</span>${svgAlert}</div>
       <div class="boss-hud hidden" id="boss-hud">
         <div class="boss-header">
           <span class="boss-name" id="boss-name">SENIOR OPENAI DEV</span>
-          <span class="boss-sub" id="boss-banner">⚡ FIBER OPTIC LASER ACTIVE!</span>
+          <span class="boss-sub" id="boss-banner">${svgBolt}<span>FIBER OPTIC LASER ACTIVE!</span></span>
         </div>
         <div class="boss-hp-track">
           <div class="boss-hp-fill" id="boss-hp-fill"></div>
@@ -92,7 +103,7 @@ export class Hud {
           <p class="subtitle">Escape Sam Altman before he feeds you into the $7T Stargate cluster.</p>
           <div class="upgrade-card">
             <div class="upgrade-top">
-              <span>💰 WALLET: <strong id="menu-wallet">0</strong> SAMCOINS</span>
+              <span class="wallet-row">${svgCoin}<span>WALLET: <strong id="menu-wallet">0</strong> SAMCOINS</span></span>
               <span class="upgrade-next" id="menu-upgrade-info">Next: 8GB DDR4</span>
             </div>
             <button class="upg-btn" id="btn-menu-upgrade">UPGRADE RAM (50 SAMCOINS)</button>
@@ -132,7 +143,7 @@ export class Hud {
           </div>
           <div class="upgrade-card">
             <div class="upgrade-top">
-              <span>💰 WALLET: <strong id="over-wallet">0</strong> SAMCOINS</span>
+              <span class="wallet-row">${svgCoin}<span>WALLET: <strong id="over-wallet">0</strong> SAMCOINS</span></span>
               <span class="upgrade-next" id="over-upgrade-info">Next: 8GB DDR4</span>
             </div>
             <button class="upg-btn" id="btn-over-upgrade">UPGRADE RAM (50 SAMCOINS)</button>
@@ -197,7 +208,7 @@ export class Hud {
     this.hudTierLabel.textContent = tier.shortLabel;
     this.speedEl.textContent = `${state.mtSpeed} MT/s`;
     this.menuTierBadge.textContent = `${tier.name} // ${tier.baseMt} MT/s // ${tier.scoreMult}x SCORE`;
-    this.muteBtn.textContent = state.muted ? '🔇' : '🔊';
+    this.muteBtn.innerHTML = state.muted ? svgVolumeOff : svgVolumeOn;
     this.pauseBtn.style.display = state.phase === 'playing' || state.phase === 'paused' ? 'grid' : 'none';
 
     const updateShop = (
@@ -208,7 +219,7 @@ export class Hud {
       walletEl.textContent = state.wallet.toLocaleString();
       if (!nextTier) {
         infoEl.textContent = tier.perk;
-        btn.textContent = '🏆 MAX TIER: FULL DATACENTER';
+        btn.innerHTML = `${svgTrophy}<span>MAX TIER: FULL DATACENTER</span>`;
         btn.disabled = true;
       } else {
         infoEl.textContent = `Next: ${nextTier.name} (${nextTier.perk})`;
@@ -228,7 +239,8 @@ export class Hud {
     this.bossHud.classList.toggle('hidden', !showBoss);
     if (showBoss) {
       this.bossNameEl.textContent = state.boss.name;
-      this.bossBannerEl.textContent = state.boss.bannerText;
+      const icon = state.boss.isWarning ? svgAlert : svgBolt;
+      this.bossBannerEl.innerHTML = `${icon}<span>${state.boss.bannerText}</span>`;
       const pct = Math.max(0, Math.min(100, (state.boss.hp / Math.max(1, state.boss.maxHp)) * 100));
       this.bossHpFill.style.width = `${pct}%`;
     }
@@ -239,13 +251,13 @@ export class Hud {
     // Active power-ups pills
     const pills: string[] = [];
     if (state.powerUps.xmp > 0) {
-      pills.push(`<div class="pu-pill xmp">⚡ XMP OVERCLOCK ${state.powerUps.xmp.toFixed(1)}s</div>`);
+      pills.push(`<div class="pu-pill xmp">${svgBolt}<span>XMP OVERCLOCK ${state.powerUps.xmp.toFixed(1)}s</span></div>`);
     }
     if (state.powerUps.shield) {
-      pills.push(`<div class="pu-pill shield">🛡 THERMAL PASTE SHIELD</div>`);
+      pills.push(`<div class="pu-pill shield">${svgShield}<span>THERMAL PASTE SHIELD</span></div>`);
     }
     if (state.powerUps.magnet > 0) {
-      pills.push(`<div class="pu-pill magnet">🧲 DUAL-CHANNEL MAGNET ${state.powerUps.magnet.toFixed(1)}s</div>`);
+      pills.push(`<div class="pu-pill magnet">${svgMagnet}<span>DUAL-CHANNEL MAGNET ${state.powerUps.magnet.toFixed(1)}s</span></div>`);
     }
     this.powerUpBar.innerHTML = pills.join('');
 

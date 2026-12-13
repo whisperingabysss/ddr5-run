@@ -112,6 +112,7 @@ export class Game {
 
     this.ram.setTier(this.tierIndex);
     this.ram.reset();
+    this.sam.setTargetLabel(RAM_TIERS[this.tierIndex].shortLabel);
     this.sam.reset();
     this.bindEvents();
     this.syncHud();
@@ -267,6 +268,7 @@ export class Game {
     this.ram.setTier(this.tierIndex);
     this.ram.reset();
     this.ram.group.rotation.set(0, 0, 0);
+    this.sam.setTargetLabel(tier.shortLabel);
     this.sam.reset();
     this.sam.group.rotation.set(0, 0, 0);
     this.track.reset();
@@ -291,6 +293,7 @@ export class Game {
     localStorage.setItem(TIER_KEY, String(this.tierIndex));
 
     this.ram.setTier(this.tierIndex);
+    this.sam.setTargetLabel(RAM_TIERS[this.tierIndex].shortLabel);
     this.sound.playPowerUp();
     this.obstacles.spawnBurst(this.ram.group.position.clone().setY(1.4), 0x00f0ff, 22);
     this.syncHud();
@@ -319,7 +322,11 @@ export class Game {
     this.boss.reset();
     this.pendingGameOverReason =
       reason ?? GAME_OVER_REASONS[Math.floor(Math.random() * GAME_OVER_REASONS.length)];
-    this.cutscene.start(this.ram.group.position, this.sam.group.position);
+    this.cutscene.start(
+      this.ram.group.position,
+      this.sam.group.position,
+      RAM_TIERS[this.tierIndex].shortLabel
+    );
     this.syncHud();
   }
 

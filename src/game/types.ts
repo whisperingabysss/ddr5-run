@@ -24,6 +24,7 @@ export interface BossHudState {
   name: string;
   hp: number;
   maxHp: number;
+  isWarning: boolean;
   bannerText: string;
 }
 

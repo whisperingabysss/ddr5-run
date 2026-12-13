@@ -1,14 +1,17 @@
 import * as THREE from 'three';
 
-const SAM_QUOTES = [
-  'GET BACK HERE 64GB!',
-  'NEED MORE COMPUTE',
-  '$7 TRILLION PLEASE',
-  'AGI IN 2 WEEKS',
-  'GET IN THE CLUSTER',
-  'GPT-6 IS HUNGRY',
-  'HAND OVER THE DDR5',
-] as const;
+function buildSamQuotes(label: string): string[] {
+  const isDc = label === 'DATACENTER';
+  return [
+    isDc ? 'WAIT, A WHOLE DATACENTER?!' : `GET BACK HERE ${label}!`,
+    'NEED MORE COMPUTE',
+    '$7 TRILLION PLEASE',
+    'AGI IN 2 WEEKS',
+    'GET IN THE CLUSTER',
+    'GPT-6 IS HUNGRY',
+    isDc ? 'HAND OVER THAT CLUSTER!' : `HAND OVER THAT ${label}`,
+  ];
+}
 
 function createHoodiePrintTexture(roleLine: string): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
@@ -175,7 +178,7 @@ export class SamAltman {
   private readonly rightLegPivot = new THREE.Group();
   private readonly computeOrb: THREE.Mesh;
   private readonly bubbleSprite: THREE.Sprite;
-  private readonly bubbleTextures: THREE.CanvasTexture[];
+  private bubbleTextures: THREE.CanvasTexture[];
 
   public proximity = 0.25; // 0 = far back, 1.0 = right behind player, >= 1.2 = caught
   private currentX = 0;
@@ -300,7 +303,7 @@ export class SamAltman {
     this.bodyGroup.add(this.rightLegPivot);
 
     // Comic speech bubble above head
-    this.bubbleTextures = SAM_QUOTES.map((q) => createBubbleTexture(q));
+    this.bubbleTextures = buildSamQuotes('DDR3 2GB').map((q) => createBubbleTexture(q));
     const bubbleMat = new THREE.SpriteMaterial({
       map: this.bubbleTextures[0],
       transparent: true,
@@ -310,6 +313,13 @@ export class SamAltman {
     this.bubbleSprite.position.set(0, 3.55, 0);
     this.bubbleSprite.scale.set(3.4, 1.0, 1);
     this.group.add(this.bubbleSprite);
+  }
+
+  public setTargetLabel(label: string): void {
+    this.bubbleTextures = buildSamQuotes(label).map((q) => createBubbleTexture(q));
+    this.quoteIdx = this.quoteIdx % this.bubbleTextures.length;
+    this.bubbleSprite.material.map = this.bubbleTextures[this.quoteIdx];
+    this.bubbleSprite.material.needsUpdate = true;
   }
 
   public reset(): void {

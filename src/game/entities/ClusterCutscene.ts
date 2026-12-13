@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { SoundEngine } from '../audio/SoundEngine';
 
-function createScreenTexture(allocated: boolean): THREE.CanvasTexture {
+function createScreenTexture(allocated: boolean, tierLabel = 'RAM'): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = 512;
   canvas.height = 256;
@@ -14,9 +14,9 @@ function createScreenTexture(allocated: boolean): THREE.CanvasTexture {
   ctx.strokeRect(8, 8, 496, 240);
 
   ctx.fillStyle = allocated ? '#4ade80' : '#fbbf24';
-  ctx.font = '900 38px monospace';
+  ctx.font = '900 36px monospace';
   ctx.textAlign = 'center';
-  ctx.fillText(allocated ? '64GB DDR5 ALLOCATED!' : 'STARGATE CLUSTER RACK', 256, 95);
+  ctx.fillText(allocated ? `${tierLabel} ALLOCATED!` : 'STARGATE CLUSTER RACK', 256, 95);
 
   ctx.fillStyle = '#ffffff';
   ctx.font = '800 28px "Inter", system-ui, sans-serif';
@@ -31,7 +31,7 @@ export class ClusterCutscene {
   public readonly group = new THREE.Group();
   private readonly screenMat: THREE.MeshBasicMaterial;
   private readonly emptyTex = createScreenTexture(false);
-  private readonly allocatedTex = createScreenTexture(true);
+  private allocatedTex = createScreenTexture(true);
   private readonly slotGlow: THREE.Mesh;
 
   private timer = 0;
@@ -79,10 +79,11 @@ export class ClusterCutscene {
     this.group.add(monitor);
   }
 
-  public start(ramPos: THREE.Vector3, samPos: THREE.Vector3): void {
+  public start(ramPos: THREE.Vector3, samPos: THREE.Vector3, tierLabel = 'RAM'): void {
     this.group.visible = true;
     this.timer = 0;
     this.slammed = false;
+    this.allocatedTex = createScreenTexture(true, tierLabel);
     this.screenMat.map = this.emptyTex;
     this.screenMat.needsUpdate = true;
     this.startRamPos.copy(ramPos);

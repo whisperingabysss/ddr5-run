@@ -410,9 +410,10 @@ export class BossManager {
       name: `${title} (LVL ${this.tier})`,
       hp: Math.max(0, this.hp),
       maxHp: this.maxHp,
+      isWarning: Boolean(this.pendingAttack),
       bannerText: this.pendingAttack
-        ? '⚠ INCOMING SUDDEN ATTACK — DODGE! ⚠'
-        : '⚡ FIBER OPTIC LASER ACTIVE — LINE UP & BLAST HIM!',
+        ? 'INCOMING SUDDEN ATTACK — DODGE!'
+        : 'FIBER OPTIC LASER ACTIVE — LINE UP & BLAST HIM!',
     };
   }
 

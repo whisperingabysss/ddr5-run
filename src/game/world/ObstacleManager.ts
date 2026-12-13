@@ -61,6 +61,83 @@ function createWarningTexture(title: string, bg: string, fg: string): THREE.Canv
   return tex;
 }
 
+function createSamcoinTexture(): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 512;
+  const ctx = canvas.getContext('2d')!;
+
+  const drawCoin = (faceImg?: HTMLImageElement) => {
+    ctx.clearRect(0, 0, 512, 512);
+
+    // Outer gleaming gold coin rim
+    const grad = ctx.createRadialGradient(256, 256, 60, 256, 256, 256);
+    grad.addColorStop(0, '#fef08a');
+    grad.addColorStop(0.72, '#facc15');
+    grad.addColorStop(1, '#ca8a04');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(256, 256, 252, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Inner emerald ring
+    ctx.strokeStyle = '#10a37f';
+    ctx.lineWidth = 18;
+    ctx.beginPath();
+    ctx.arc(256, 256, 206, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Center portrait clip
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(256, 256, 178, 0, Math.PI * 2);
+    ctx.clip();
+
+    if (faceImg) {
+      ctx.drawImage(faceImg, 78, 78, 356, 356);
+    } else {
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(78, 78, 356, 356);
+      ctx.fillStyle = '#10a37f';
+      ctx.font = '900 92px "Inter", system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('$SAM', 256, 256);
+    }
+    ctx.restore();
+
+    // Bold coin stamp banner at bottom
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+    ctx.beginPath();
+    ctx.roundRect(126, 378, 260, 58, 18);
+    ctx.fill();
+    ctx.strokeStyle = '#facc15';
+    ctx.lineWidth = 5;
+    ctx.stroke();
+
+    ctx.fillStyle = '#facc15';
+    ctx.font = '900 34px "Inter", system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('SAMCOIN', 256, 408);
+  };
+
+  drawCoin();
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+
+  const img = new Image();
+  img.onload = () => {
+    drawCoin(img);
+    tex.needsUpdate = true;
+  };
+  img.src = './sam-face.png';
+
+  return tex;
+}
+
 export class ObstacleManager {
   public readonly group = new THREE.Group();
 
@@ -72,22 +149,27 @@ export class ObstacleManager {
   private spawnDistAccum = 0;
   private nextWaveDist = 26;
 
-  // Shared geometries & materials
-  private readonly chipGeo = new THREE.CylinderGeometry(0.42, 0.42, 0.12, 12);
-  private readonly chipMat = new THREE.MeshStandardMaterial({
-    color: 0xfacc15,
-    emissive: 0xb45309,
-    emissiveIntensity: 0.75,
-    metalness: 0.85,
-    roughness: 0.2,
-  });
+  // Shared SAMCOIN geometry & materials (Sam's face PNG on both faces + gold rim)
+  private readonly chipGeo = new THREE.CylinderGeometry(0.55, 0.55, 0.14, 24);
+  private readonly samcoinTex = createSamcoinTexture();
+  private readonly chipMats: THREE.Material[] = [
+    new THREE.MeshStandardMaterial({
+      color: 0xfacc15,
+      emissive: 0xd97706,
+      emissiveIntensity: 0.9,
+      metalness: 0.85,
+      roughness: 0.2,
+    }),
+    new THREE.MeshBasicMaterial({ map: this.samcoinTex }),
+    new THREE.MeshBasicMaterial({ map: this.samcoinTex }),
+  ];
 
   private readonly particleGeo = new THREE.BoxGeometry(0.18, 0.18, 0.18);
 
-  private readonly h100Tex = createWarningTexture('H100 CLUSTER', '#071c12', '#22c55e');
-  private readonly sevenTTex = createWarningTexture('$7 TRILLION', '#2b0909', '#f87171');
-  private readonly bladeTex = createWarningTexture('JUMP // BLADE', '#0c1829', '#38bdf8');
-  private readonly trolleyTex = createWarningTexture('RACK EXPRESS', '#271705', '#fb923c');
+  private readonly h100Tex = createWarningTexture('H100 GPU', '#052e16', '#4ade80');
+  private readonly sevenTTex = createWarningTexture('SLIDE // $7T', '#450a0a', '#fde047');
+  private readonly bladeTex = createWarningTexture('JUMP // BLADE', '#082f49', '#38bdf8');
+  private readonly trolleyTex = createWarningTexture('RACK EXPRESS', '#431407', '#fdba74');
 
   private readonly worldBox = new THREE.Box3();
   private readonly tempVec = new THREE.Vector3();
@@ -113,9 +195,11 @@ export class ObstacleManager {
       const base = new THREE.Mesh(
         new THREE.BoxGeometry(2.55, 0.92, 0.75),
         new THREE.MeshStandardMaterial({
-          color: 0x162238,
-          metalness: 0.6,
-          roughness: 0.35,
+          color: 0x0c4a6e,
+          emissive: 0x0284c7,
+          emissiveIntensity: 0.55,
+          metalness: 0.45,
+          roughness: 0.3,
         })
       );
       base.position.y = 0.46;
@@ -130,7 +214,7 @@ export class ObstacleManager {
       g.add(sign);
 
       const topBar = new THREE.Mesh(
-        new THREE.BoxGeometry(2.6, 0.14, 0.8),
+        new THREE.BoxGeometry(2.64, 0.18, 0.84),
         new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
       );
       topBar.position.y = 0.94;
@@ -145,12 +229,14 @@ export class ObstacleManager {
 
     if (kind === 'high_beam') {
       const pillarMat = new THREE.MeshStandardMaterial({
-        color: 0x1e293b,
-        metalness: 0.75,
+        color: 0x7f1d1d,
+        emissive: 0xef4444,
+        emissiveIntensity: 0.55,
+        metalness: 0.5,
         roughness: 0.3,
       });
       for (const sx of [-1.25, 1.25]) {
-        const p = new THREE.Mesh(new THREE.BoxGeometry(0.24, 3.2, 0.35), pillarMat);
+        const p = new THREE.Mesh(new THREE.BoxGeometry(0.28, 3.2, 0.38), pillarMat);
         p.position.set(sx, 1.6, 0);
         g.add(p);
       }
@@ -158,10 +244,10 @@ export class ObstacleManager {
       const gate = new THREE.Mesh(
         new THREE.BoxGeometry(2.7, 1.45, 0.45),
         new THREE.MeshStandardMaterial({
-          color: 0x3f0d12,
-          emissive: 0x991b1b,
-          emissiveIntensity: 0.8,
-          roughness: 0.35,
+          color: 0x991b1b,
+          emissive: 0xff2a55,
+          emissiveIntensity: 0.9,
+          roughness: 0.25,
         })
       );
       gate.position.y = 2.05;
@@ -175,8 +261,8 @@ export class ObstacleManager {
       g.add(sign);
 
       const laser = new THREE.Mesh(
-        new THREE.BoxGeometry(2.5, 0.1, 0.5),
-        new THREE.MeshBasicMaterial({ color: 0xff3b3b })
+        new THREE.BoxGeometry(2.55, 0.14, 0.52),
+        new THREE.MeshBasicMaterial({ color: 0xff2a55 })
       );
       laser.position.y = 1.25;
       g.add(laser);
@@ -193,14 +279,23 @@ export class ObstacleManager {
       const rack = new THREE.Mesh(
         new THREE.BoxGeometry(2.35, 2.6, 2.4),
         new THREE.MeshStandardMaterial({
-          color: 0x1c1917,
-          metalness: 0.65,
-          roughness: 0.35,
+          color: 0x431407,
+          emissive: 0xc2410c,
+          emissiveIntensity: 0.45,
+          metalness: 0.5,
+          roughness: 0.3,
         })
       );
       rack.position.y = 1.45;
       rack.castShadow = true;
       g.add(rack);
+
+      const topTrim = new THREE.Mesh(
+        new THREE.BoxGeometry(2.42, 0.18, 2.46),
+        new THREE.MeshBasicMaterial({ color: 0xff7b00 })
+      );
+      topTrim.position.y = 2.75;
+      g.add(topTrim);
 
       const sign = new THREE.Mesh(
         new THREE.PlaneGeometry(2.0, 0.95),
@@ -210,9 +305,9 @@ export class ObstacleManager {
       g.add(sign);
 
       // Headlights
-      const lightMat = new THREE.MeshBasicMaterial({ color: 0xfb923c });
+      const lightMat = new THREE.MeshBasicMaterial({ color: 0xffedd5 });
       for (const lx of [-0.75, 0.75]) {
-        const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.2, 0.1), lightMat);
+        const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.24, 0.12), lightMat);
         lamp.position.set(lx, 0.7, 1.22);
         g.add(lamp);
       }
@@ -228,14 +323,24 @@ export class ObstacleManager {
     const tower = new THREE.Mesh(
       new THREE.BoxGeometry(2.45, 3.6, 1.5),
       new THREE.MeshStandardMaterial({
-        color: 0x0f172a,
-        metalness: 0.7,
-        roughness: 0.3,
+        color: 0x052e16,
+        emissive: 0x15803d,
+        emissiveIntensity: 0.45,
+        metalness: 0.5,
+        roughness: 0.28,
       })
     );
     tower.position.y = 1.8;
     tower.castShadow = true;
     g.add(tower);
+
+    // Bright neon green side rails for unmistakable silhouette
+    const railMat = new THREE.MeshBasicMaterial({ color: 0x4ade80 });
+    for (const sx of [-1.22, 1.22]) {
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(0.14, 3.62, 1.56), railMat);
+      rail.position.set(sx, 1.8, 0);
+      g.add(rail);
+    }
 
     const sign = new THREE.Mesh(
       new THREE.PlaneGeometry(2.1, 1.05),
@@ -245,10 +350,10 @@ export class ObstacleManager {
     g.add(sign);
 
     const accent = new THREE.Mesh(
-      new THREE.BoxGeometry(2.5, 0.14, 1.55),
-      new THREE.MeshBasicMaterial({ color: 0x22c55e })
+      new THREE.BoxGeometry(2.54, 0.18, 1.58),
+      new THREE.MeshBasicMaterial({ color: 0x4ade80 })
     );
-    accent.position.y = 3.5;
+    accent.position.y = 3.55;
     g.add(accent);
 
     return {
@@ -274,7 +379,7 @@ export class ObstacleManager {
   }
 
   private spawnChip(lane: number, y: number, z: number): void {
-    const mesh = new THREE.Mesh(this.chipGeo, this.chipMat);
+    const mesh = new THREE.Mesh(this.chipGeo, this.chipMats);
     mesh.rotation.x = Math.PI / 2;
     mesh.position.set(LANES[lane], y, z);
     this.group.add(mesh);

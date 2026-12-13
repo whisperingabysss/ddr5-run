@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">DDR5 RUN</string>
+    <string name="title_activity_main">DDR5 RUN</string>
+    <string name="package_name">com.whisperingabysss.ddr5run</string>
+    <string name="custom_url_scheme">com.whisperingabysss.ddr5run</string>
+</resources>

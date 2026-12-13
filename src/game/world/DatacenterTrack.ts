@@ -18,11 +18,11 @@ function createFloorTexture(): THREE.CanvasTexture {
   canvas.height = 512;
   const ctx = canvas.getContext('2d')!;
 
-  ctx.fillStyle = '#070b14';
+  ctx.fillStyle = '#111c36';
   ctx.fillRect(0, 0, 512, 512);
 
-  // Subtle server room tile grid
-  ctx.strokeStyle = '#111c30';
+  // Server room tile grid
+  ctx.strokeStyle = '#1e325c';
   ctx.lineWidth = 3;
   for (let i = 0; i <= 512; i += 64) {
     ctx.beginPath();
@@ -133,20 +133,20 @@ export class DatacenterTrack {
     const laneLineMat = new THREE.MeshBasicMaterial({
       color: 0x00f0ff,
       transparent: true,
-      opacity: 0.55,
+      opacity: 0.85,
     });
 
     const curbMat = new THREE.MeshStandardMaterial({
-      color: 0x0e1726,
-      roughness: 0.5,
-      metalness: 0.6,
+      color: 0x162442,
+      roughness: 0.45,
+      metalness: 0.55,
     });
 
     const rackMat = new THREE.MeshStandardMaterial({
       map: rackTex,
-      emissive: 0x08222a,
+      emissive: 0x0f3b4a,
       emissiveMap: rackTex,
-      emissiveIntensity: 0.9,
+      emissiveIntensity: 1.25,
       roughness: 0.4,
       metalness: 0.5,
     });

@@ -184,7 +184,7 @@ export class SamAltman {
   private quoteIdx = 0;
 
   constructor() {
-    this.bodyGroup.scale.setScalar(1.32);
+    this.bodyGroup.scale.setScalar(1.05);
     this.group.add(this.bodyGroup);
 
     const hoodieMat = new THREE.MeshStandardMaterial({
@@ -226,9 +226,14 @@ export class SamAltman {
     torso.castShadow = true;
     this.bodyGroup.add(torso);
 
-    // Head with CanvasTexture face facing -Z (toward the RAM stick)
+    // Head with real Sam Altman PNG face (canvas fallback while loading) facing -Z
     const faceTex = createSamFaceTexture();
-    const faceMat = new THREE.MeshStandardMaterial({ map: faceTex, roughness: 0.5 });
+    const faceMat = new THREE.MeshStandardMaterial({ map: faceTex, roughness: 0.45 });
+    new THREE.TextureLoader().load('./sam-face.png', (loadedTex) => {
+      loadedTex.colorSpace = THREE.SRGBColorSpace;
+      faceMat.map = loadedTex;
+      faceMat.needsUpdate = true;
+    });
     const headMats = [
       skinMat, // +x
       skinMat, // -x
@@ -302,16 +307,17 @@ export class SamAltman {
       depthTest: false,
     });
     this.bubbleSprite = new THREE.Sprite(bubbleMat);
-    this.bubbleSprite.position.set(0, 4.45, 0);
-    this.bubbleSprite.scale.set(4.2, 1.25, 1);
+    this.bubbleSprite.position.set(0, 3.55, 0);
+    this.bubbleSprite.scale.set(3.4, 1.0, 1);
     this.group.add(this.bubbleSprite);
   }
 
   public reset(): void {
-    this.proximity = 0.85;
+    this.proximity = 0.9;
     this.currentX = 0;
     this.quoteTimer = 0;
     this.quoteIdx = 0;
+    this.group.visible = true;
     this.bubbleSprite.material.map = this.bubbleTextures[0];
     this.bubbleSprite.material.needsUpdate = true;
     this.group.position.set(0, 0, 2.4);
@@ -319,7 +325,8 @@ export class SamAltman {
   }
 
   public surge(): boolean {
-    this.proximity += 0.58;
+    this.group.visible = true;
+    this.proximity = Math.max(0.85, this.proximity + 0.55);
     // Immediately shout a fresh quote when stumbling
     this.cycleQuote();
     return this.proximity >= 1.25;
@@ -338,25 +345,32 @@ export class SamAltman {
 
     if (!isPlaying) {
       // Stand prominently on the left of the title screen facing the viewer & DDR5 stick
+      this.group.visible = true;
       this.runCycle += dt * 3;
-      this.group.position.set(-2.1, Math.sin(this.runCycle) * 0.05, -0.6);
+      this.group.position.set(-2.0, Math.sin(this.runCycle) * 0.05, -0.5);
       this.bodyGroup.rotation.set(0, 2.55, 0);
       this.rightArmPivot.rotation.x = 1.05;
       this.leftArmPivot.rotation.x = 0.35;
       this.leftLegPivot.rotation.x = 0.2;
       this.rightLegPivot.rotation.x = -0.2;
-      this.bubbleSprite.position.y = 4.45 + Math.sin(this.runCycle * 0.8) * 0.08;
+      this.bubbleSprite.position.y = 3.55 + Math.sin(this.runCycle * 0.8) * 0.08;
       return;
     }
 
     this.bodyGroup.rotation.y = 0;
 
-    // Gradually ease back to cruising distance if player runs cleanly
-    this.proximity = Math.max(0.25, this.proximity - dt * 0.14);
+    // Exit behind the camera after ~3 seconds of clean running so obstacles are 100% clear
+    this.proximity = Math.max(0, this.proximity - dt * 0.3);
 
-    // Map proximity (0.25..1.25) -> Z behind player (4.4..1.65), always inside camera frame (z=9.4)
-    const t = THREE.MathUtils.clamp((this.proximity - 0.2) / 1.05, 0, 1);
-    const zDist = THREE.MathUtils.lerp(4.4, 1.65, t);
+    if (this.proximity <= 0.04) {
+      this.group.visible = false;
+      this.group.position.z = 11;
+      return;
+    }
+
+    this.group.visible = true;
+    const t = THREE.MathUtils.clamp((this.proximity - 0.04) / 1.21, 0, 1);
+    const zDist = THREE.MathUtils.lerp(9.6, 1.8, t);
     this.group.position.z = THREE.MathUtils.lerp(this.group.position.z, zDist, dt * 8);
 
     // Follow player X with slight lag
@@ -368,7 +382,7 @@ export class SamAltman {
     if (this.quoteTimer > 4.2) {
       this.cycleQuote();
     }
-    this.bubbleSprite.position.y = 4.45 + Math.sin(this.runCycle * 0.8) * 0.08;
+    this.bubbleSprite.position.y = 3.55 + Math.sin(this.runCycle * 0.8) * 0.08;
 
     // Sprint animation
     const speedFactor = speed / 24;

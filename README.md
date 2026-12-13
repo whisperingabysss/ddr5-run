@@ -1,19 +1,23 @@
 # DDR5 RUN: Escape Sam Altman
 
-A 3D WebGL endless runner built with **Three.js + TypeScript + Vite**.
+A 3D WebGL endless runner built with **Three.js + TypeScript + Vite** (and packaged for Android with **Capacitor**).
 
-You are a **64GB DDR5-6400 stick of RAM** sprinting for your life down an endless hyperscale datacenter highway while **Sam Altman** chases you down with a Compute Vacuum to feed you into the next training cluster.
+You are a **64GB DDR5-6400 stick of RAM** sprinting for your life down a vibrant hyperscale datacenter highway while **Sam Altman** tries to scoop you up for the next training cluster.
+
+## Download Android APK
+
+Grab the latest Android APK directly from the [GitHub Releases page](https://github.com/whisperingabysss/ddr5-run/releases).
 
 ## Features
 
 - **3-Lane Subway-Surfers-Style 3D Action** — Dodge towering H100 GPU racks, jump over cooling server blades, slide under `$7 TRILLION` training laser gates, and weave past rolling server trolleys.
 - **Procedural 3D DDR5 Stick** — Matte-black aluminum heatspreader, gold 288-pin contact edge with off-center DDR5 key notch, cycling RGB light bar, and animated sprinting limbs.
-- **Relentless Pursuer** — Sam Altman runs behind you shouting cluster demands (`"NEED MORE COMPUTE"`, `"$7 TRILLION PLEASE"`, `"AGI IN 2 WEEKS"`). Stumble on an obstacle edge and he closes the gap.
+- **Sam Altman & SAMCOINS** — Sam bursts into chase right at the start before falling behind once you break free (and surges back if you trip!). Collect spinning golden **SAMCOINS** stamped with Sam's face along the track.
 - **Power-Ups**:
   - **XMP Overclock** — Rainbow strobe overdrive, turbo speed, and smash right through obstacles for bonus points.
   - **Thermal Paste Shield** — Absorbs one fatal collision.
-  - **Dual-Channel Magnet** — Pulls MHz clock chips from all three lanes.
-- **Zero External Assets** — 100% procedural Three.js geometry, dynamic CanvasTextures, and Web Audio API synth sound effects.
+  - **Dual-Channel Magnet** — Pulls SAMCOINS from all three lanes.
+- **Web Audio Synth SFX** — Procedural sound effects and bassline with zero external audio files.
 
 ## Controls
 
@@ -41,6 +45,20 @@ npm run build
 ```
 
 `vite.config.ts` uses `base: './'`, so the contents of `dist/` can be deployed directly to GitHub Pages or any static host.
+
+## Android APK Build (Capacitor)
+
+```bash
+npm run build
+npx cap sync android
+cd android && ./gradlew assembleDebug
+```
+
+An automated GitHub Actions workflow (`.github/workflows/android-apk.yml`) builds and publishes `ddr5-run.apk` on every push to `main`.
+
+## Credits
+
+- Sam Altman portrait (`public/sam-face.png`) adapted from [TechCrunch Disrupt SF 2019](https://commons.wikimedia.org/wiki/File:Sam_Altman_TechCrunch_SF_2019_Day_2_Oct_3_(cropped).jpg) via Wikimedia Commons (CC BY 2.0).
 
 ## License
 

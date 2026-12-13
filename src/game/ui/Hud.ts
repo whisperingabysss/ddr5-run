@@ -44,7 +44,7 @@ export class Hud {
             <span class="stat-val" id="hud-dist">0m</span>
           </div>
           <div class="stat-card">
-            <span class="stat-label">MHz CHIPS</span>
+            <span class="stat-label">SAMCOINS</span>
             <span class="stat-val gold" id="hud-chips">0</span>
           </div>
           <div class="stat-card">
@@ -96,7 +96,7 @@ export class Hud {
           <div class="summary-grid">
             <div><span>SCORE</span><strong id="final-score">0</strong></div>
             <div><span>DISTANCE</span><strong id="final-dist">0m</strong></div>
-            <div><span>MHz CHIPS</span><strong id="final-chips">0</strong></div>
+            <div><span>SAMCOINS</span><strong id="final-chips">0</strong></div>
             <div><span>HIGH SCORE</span><strong id="final-high">0</strong></div>
           </div>
           <button class="cta-btn" id="btn-restart">BOOT AGAIN</button>

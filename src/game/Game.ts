@@ -54,9 +54,9 @@ export class Game {
   constructor(container: HTMLElement) {
     this.highScore = Number(localStorage.getItem(HIGHSCORE_KEY) || '0') || 0;
 
-    // Scene & fog
-    this.scene.background = new THREE.Color(0x040711);
-    this.scene.fog = new THREE.FogExp2(0x040711, 0.0115);
+    // Scene & fog (vibrant deep synth-indigo so obstacles read clearly far ahead)
+    this.scene.background = new THREE.Color(0x0c142c);
+    this.scene.fog = new THREE.FogExp2(0x0c142c, 0.0078);
 
     this.camera = new THREE.PerspectiveCamera(
       62,
@@ -99,10 +99,10 @@ export class Game {
   }
 
   private setupLighting(): void {
-    const hemi = new THREE.HemisphereLight(0x38bdf8, 0x090d16, 1.0);
+    const hemi = new THREE.HemisphereLight(0x7dd3fc, 0x1e293b, 1.55);
     this.scene.add(hemi);
 
-    const dir = new THREE.DirectionalLight(0xffffff, 1.85);
+    const dir = new THREE.DirectionalLight(0xffffff, 2.2);
     dir.position.set(8, 18, 12);
     dir.castShadow = true;
     dir.shadow.mapSize.set(1024, 1024);
@@ -114,13 +114,17 @@ export class Game {
     dir.shadow.camera.bottom = -12;
     this.scene.add(dir);
 
-    const cyanRim = new THREE.PointLight(0x00f0ff, 2.2, 32);
-    cyanRim.position.set(-7, 4, -6);
+    const cyanRim = new THREE.PointLight(0x00f0ff, 2.8, 40);
+    cyanRim.position.set(-7, 4, -8);
     this.scene.add(cyanRim);
 
-    const magentaRim = new THREE.PointLight(0xf43f5e, 1.8, 32);
-    magentaRim.position.set(7, 4, -8);
+    const magentaRim = new THREE.PointLight(0xf43f5e, 2.4, 40);
+    magentaRim.position.set(7, 4, -10);
     this.scene.add(magentaRim);
+
+    const emeraldRim = new THREE.PointLight(0x10a37f, 2.0, 45);
+    emeraldRim.position.set(0, 6, -24);
+    this.scene.add(emeraldRim);
   }
 
   private bindEvents(): void {
@@ -393,8 +397,8 @@ export class Game {
     }
 
     const baseCamX = this.ram.group.position.x * 0.52;
-    const baseCamY = 4.65 + this.ram.group.position.y * 0.35;
-    const baseCamZ = 9.4;
+    const baseCamY = 4.4 + this.ram.group.position.y * 0.35;
+    const baseCamZ = 8.4;
 
     let shakeX = 0;
     let shakeY = 0;
@@ -408,7 +412,7 @@ export class Game {
     this.camera.position.y = THREE.MathUtils.lerp(this.camera.position.y, baseCamY, dt * 8) + shakeY;
     this.camera.position.z = baseCamZ;
 
-    this.camera.lookAt(this.ram.group.position.x * 0.4, 1.55, -7);
+    this.camera.lookAt(this.ram.group.position.x * 0.4, 1.45, -9);
   }
 
   private syncHud(): void {

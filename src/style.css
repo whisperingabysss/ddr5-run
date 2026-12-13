@@ -162,7 +162,7 @@ canvas {
   inset: 0;
   display: grid;
   place-items: center;
-  background: radial-gradient(circle at center, rgba(4, 7, 17, 0.45), rgba(4, 7, 17, 0.85));
+  background: radial-gradient(circle at center, rgba(4, 7, 17, 0.14), rgba(4, 7, 17, 0.62));
   pointer-events: auto;
   padding: 20px;
 }
@@ -173,13 +173,18 @@ canvas {
 
 .panel {
   width: min(470px, 100%);
-  background: rgba(11, 17, 30, 0.9);
+  background: rgba(11, 17, 30, 0.82);
   border: 1px solid rgba(0, 240, 255, 0.35);
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65), 0 0 36px rgba(0, 240, 255, 0.14);
-  backdrop-filter: blur(14px);
+  backdrop-filter: blur(12px);
   border-radius: 18px;
-  padding: 28px 26px;
+  padding: 24px 24px;
   text-align: center;
+}
+
+#overlay-menu .panel {
+  margin-top: 18vh;
+  background: rgba(11, 17, 30, 0.78);
 }
 
 .panel.danger {

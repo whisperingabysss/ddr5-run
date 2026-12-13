@@ -287,18 +287,19 @@ export class Game {
   };
 
   private updateMenu(dt: number): void {
-    this.menuOrbitAngle += dt * 0.35;
+    this.menuOrbitAngle += dt * 0.65;
     this.ram.update(dt, BASE_SPEED, false, false, false);
     this.sam.update(dt, 0, BASE_SPEED, false);
     this.track.update(dt, 10, false);
 
-    const camRadius = 5.4;
+    // Keep DDR5 stick on right & Sam Altman on left facing the viewer
+    this.ram.group.position.set(1.35, 0, 0.4);
     this.camera.position.set(
-      Math.sin(this.menuOrbitAngle) * camRadius,
-      2.75 + Math.sin(this.menuOrbitAngle * 1.4) * 0.25,
-      Math.cos(this.menuOrbitAngle) * camRadius + 1.2
+      0.6 + Math.sin(this.menuOrbitAngle) * 1.4,
+      2.75 + Math.sin(this.menuOrbitAngle * 1.3) * 0.18,
+      6.4
     );
-    this.camera.lookAt(0, 1.35, 1.0);
+    this.camera.lookAt(-0.35, 1.7, -0.2);
   }
 
   private updatePlaying(dt: number): void {
@@ -392,8 +393,8 @@ export class Game {
     }
 
     const baseCamX = this.ram.group.position.x * 0.52;
-    const baseCamY = 4.2 + this.ram.group.position.y * 0.35;
-    const baseCamZ = 7.4;
+    const baseCamY = 4.65 + this.ram.group.position.y * 0.35;
+    const baseCamZ = 9.4;
 
     let shakeX = 0;
     let shakeY = 0;
@@ -407,7 +408,7 @@ export class Game {
     this.camera.position.y = THREE.MathUtils.lerp(this.camera.position.y, baseCamY, dt * 8) + shakeY;
     this.camera.position.z = baseCamZ;
 
-    this.camera.lookAt(this.ram.group.position.x * 0.4, 1.45, -8);
+    this.camera.lookAt(this.ram.group.position.x * 0.4, 1.55, -7);
   }
 
   private syncHud(): void {

@@ -1,14 +1,52 @@
 import * as THREE from 'three';
 
 const SAM_QUOTES = [
+  'GET BACK HERE 64GB!',
   'NEED MORE COMPUTE',
-  'JUST 64GB MORE BRO',
   '$7 TRILLION PLEASE',
   'AGI IN 2 WEEKS',
   'GET IN THE CLUSTER',
   'GPT-6 IS HUNGRY',
   'HAND OVER THE DDR5',
 ] as const;
+
+function createHoodiePrintTexture(roleLine: string): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 256;
+  const ctx = canvas.getContext('2d')!;
+
+  ctx.fillStyle = '#262932';
+  ctx.fillRect(0, 0, 256, 256);
+
+  // Bright OpenAI-emerald hexagon emblem
+  ctx.strokeStyle = '#10a37f';
+  ctx.lineWidth = 10;
+  ctx.beginPath();
+  for (let i = 0; i < 6; i++) {
+    const a = (i * Math.PI) / 3 - Math.PI / 6;
+    const x = 128 + Math.cos(a) * 44;
+    const y = 78 + Math.sin(a) * 44;
+    if (i === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  }
+  ctx.closePath();
+  ctx.stroke();
+
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '900 32px "Inter", system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('SAM ALTMAN', 128, 168);
+
+  ctx.fillStyle = '#10a37f';
+  ctx.font = '800 22px "Inter", system-ui, sans-serif';
+  ctx.fillText(roleLine, 128, 208);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
 
 function createSamFaceTexture(): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
@@ -79,36 +117,49 @@ function createSamFaceTexture(): THREE.CanvasTexture {
 
 function createBubbleTexture(text: string): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
-  canvas.width = 512;
-  canvas.height = 128;
+  canvas.width = 560;
+  canvas.height = 168;
   const ctx = canvas.getContext('2d')!;
 
-  ctx.clearRect(0, 0, 512, 128);
+  ctx.clearRect(0, 0, 560, 168);
 
   // Bubble body
   ctx.fillStyle = '#ffffff';
   ctx.strokeStyle = '#0f172a';
   ctx.lineWidth = 8;
   ctx.beginPath();
-  ctx.roundRect(14, 12, 484, 84, 24);
+  ctx.roundRect(14, 14, 532, 120, 24);
   ctx.fill();
   ctx.stroke();
 
-  // Speech pointer
+  // Emerald SAM ALTMAN header strip
+  ctx.fillStyle = '#10a37f';
   ctx.beginPath();
-  ctx.moveTo(236, 94);
-  ctx.lineTo(256, 120);
-  ctx.lineTo(276, 94);
+  ctx.roundRect(24, 24, 210, 34, 12);
+  ctx.fill();
+
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '900 20px "Inter", system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('SAM ALTMAN', 129, 41);
+
+  // Speech pointer
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath();
+  ctx.moveTo(260, 132);
+  ctx.lineTo(280, 160);
+  ctx.lineTo(300, 132);
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
 
-  // Text
+  // Quote text
   ctx.fillStyle = '#0f172a';
   ctx.font = '900 32px "Inter", system-ui, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(text, 256, 55);
+  ctx.fillText(text, 280, 96);
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -133,12 +184,21 @@ export class SamAltman {
   private quoteIdx = 0;
 
   constructor() {
+    this.bodyGroup.scale.setScalar(1.32);
     this.group.add(this.bodyGroup);
 
     const hoodieMat = new THREE.MeshStandardMaterial({
       color: 0x262932,
       roughness: 0.78,
       metalness: 0.1,
+    });
+    const backHoodieMat = new THREE.MeshStandardMaterial({
+      map: createHoodiePrintTexture('OPENAI CEO'),
+      roughness: 0.72,
+    });
+    const frontHoodieMat = new THREE.MeshStandardMaterial({
+      map: createHoodiePrintTexture('OPENAI'),
+      roughness: 0.72,
     });
     const jeansMat = new THREE.MeshStandardMaterial({
       color: 0x1e2b42,
@@ -157,17 +217,14 @@ export class SamAltman {
       roughness: 0.45,
     });
 
-    // Torso (signature dark crewneck / hoodie)
-    const torso = new THREE.Mesh(new THREE.BoxGeometry(0.96, 1.05, 0.52), hoodieMat);
+    // Torso (signature dark crewneck / hoodie with SAM ALTMAN print on back & front)
+    const torso = new THREE.Mesh(
+      new THREE.BoxGeometry(0.96, 1.05, 0.52),
+      [hoodieMat, hoodieMat, hoodieMat, hoodieMat, backHoodieMat, frontHoodieMat]
+    );
     torso.position.y = 1.48;
     torso.castShadow = true;
     this.bodyGroup.add(torso);
-
-    // Subtle hexagonal logo badge on back & front
-    const badgeMat = new THREE.MeshBasicMaterial({ color: 0x10a37f });
-    const backBadge = new THREE.Mesh(new THREE.CircleGeometry(0.14, 6), badgeMat);
-    backBadge.position.set(0, 1.56, 0.265);
-    this.bodyGroup.add(backBadge);
 
     // Head with CanvasTexture face facing -Z (toward the RAM stick)
     const faceTex = createSamFaceTexture();
@@ -212,6 +269,8 @@ export class SamAltman {
       })
     );
     this.computeOrb.position.set(0, -0.78, -0.25);
+    const orbLight = new THREE.PointLight(0x10a37f, 2.2, 8);
+    this.computeOrb.add(orbLight);
     this.rightArmPivot.add(rightArm, rightHand, this.computeOrb);
     this.bodyGroup.add(this.rightArmPivot);
 
@@ -243,27 +302,27 @@ export class SamAltman {
       depthTest: false,
     });
     this.bubbleSprite = new THREE.Sprite(bubbleMat);
-    this.bubbleSprite.position.set(0, 3.35, 0);
-    this.bubbleSprite.scale.set(3.4, 0.85, 1);
+    this.bubbleSprite.position.set(0, 4.45, 0);
+    this.bubbleSprite.scale.set(4.2, 1.25, 1);
     this.group.add(this.bubbleSprite);
   }
 
   public reset(): void {
-    this.proximity = 0.22;
+    this.proximity = 0.85;
     this.currentX = 0;
     this.quoteTimer = 0;
     this.quoteIdx = 0;
     this.bubbleSprite.material.map = this.bubbleTextures[0];
     this.bubbleSprite.material.needsUpdate = true;
-    this.group.position.set(0, 0, 8.2);
+    this.group.position.set(0, 0, 2.4);
     this.bodyGroup.rotation.set(0, 0, 0);
   }
 
   public surge(): boolean {
-    this.proximity += 0.65;
+    this.proximity += 0.58;
     // Immediately shout a fresh quote when stumbling
     this.cycleQuote();
-    return this.proximity >= 1.2;
+    return this.proximity >= 1.25;
   }
 
   private cycleQuote(): void {
@@ -278,22 +337,26 @@ export class SamAltman {
     this.computeOrb.rotation.x += dt * 2.1;
 
     if (!isPlaying) {
-      // Loom menacingly on title screen
+      // Stand prominently on the left of the title screen facing the viewer & DDR5 stick
       this.runCycle += dt * 3;
-      this.group.position.set(1.6, Math.sin(this.runCycle) * 0.05, 4.2);
-      this.bodyGroup.rotation.y = -0.3;
+      this.group.position.set(-2.1, Math.sin(this.runCycle) * 0.05, -0.6);
+      this.bodyGroup.rotation.set(0, 2.55, 0);
       this.rightArmPivot.rotation.x = 1.05;
       this.leftArmPivot.rotation.x = 0.35;
+      this.leftLegPivot.rotation.x = 0.2;
+      this.rightLegPivot.rotation.x = -0.2;
+      this.bubbleSprite.position.y = 4.45 + Math.sin(this.runCycle * 0.8) * 0.08;
       return;
     }
 
     this.bodyGroup.rotation.y = 0;
 
-    // Gradually recover distance if player runs cleanly
-    this.proximity = Math.max(0.18, this.proximity - dt * 0.065);
+    // Gradually ease back to cruising distance if player runs cleanly
+    this.proximity = Math.max(0.25, this.proximity - dt * 0.14);
 
-    // Map proximity (0.18..1.2) -> Z behind player (8.8..1.85)
-    const zDist = THREE.MathUtils.lerp(9.6, 1.85, THREE.MathUtils.clamp(this.proximity, 0, 1.2) / 1.2);
+    // Map proximity (0.25..1.25) -> Z behind player (4.4..1.65), always inside camera frame (z=9.4)
+    const t = THREE.MathUtils.clamp((this.proximity - 0.2) / 1.05, 0, 1);
+    const zDist = THREE.MathUtils.lerp(4.4, 1.65, t);
     this.group.position.z = THREE.MathUtils.lerp(this.group.position.z, zDist, dt * 8);
 
     // Follow player X with slight lag
@@ -305,7 +368,7 @@ export class SamAltman {
     if (this.quoteTimer > 4.2) {
       this.cycleQuote();
     }
-    this.bubbleSprite.position.y = 3.35 + Math.sin(this.runCycle * 0.8) * 0.08;
+    this.bubbleSprite.position.y = 4.45 + Math.sin(this.runCycle * 0.8) * 0.08;
 
     // Sprint animation
     const speedFactor = speed / 24;

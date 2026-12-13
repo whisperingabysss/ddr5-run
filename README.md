@@ -3,6 +3,7 @@
 A 3D WebGL endless runner built with **Three.js + TypeScript + Vite** (and packaged for Android with **Capacitor**).
 
 You are a **64GB DDR5-6400 stick of RAM** sprinting for your life down a vibrant hyperscale datacenter highway while **Sam Altman** tries to scoop you up for the next training cluster.
+this might be the funniest idea i've had 
 
 ## Download Android APK
 

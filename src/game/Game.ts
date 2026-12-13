@@ -263,9 +263,7 @@ export class Game {
     this.boss.reset();
 
     this.sound.startBassLoop();
-    this.sound.startRamSpeech((line) => {
-      this.speechSubtitle = line;
-    });
+    this.sound.startRamSpeech(true);
     this.syncHud();
   }
 
@@ -278,9 +276,7 @@ export class Game {
       this.phase = 'playing';
       this.lastTime = performance.now();
       this.sound.startBassLoop();
-      this.sound.startRamSpeech((line) => {
-        this.speechSubtitle = line;
-      });
+      this.sound.startRamSpeech(false);
     }
     this.syncHud();
   }

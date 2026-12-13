@@ -2,13 +2,6 @@
  * Procedural Web Audio API synthesizer for sound effects and a pulsing bassline.
  * Initializes lazily on the first user gesture so browsers never block it.
  */
-const SAM_RAM_SPEECH_LINES = [
-  "People don't need RAM sitting in their own computers.",
-  "From a global allocation perspective, it's terrible to have DRAM sitting in your PC used 5% of the time.",
-  'You want maximum utilization in the cloud. Hand over that 64 gigabytes of DDR5.',
-  'Why keep RAM at home when the Stargate cluster needs more compute?',
-] as const;
-
 export class SoundEngine {
   private ctx: AudioContext | null = null;
   private masterGain: GainNode | null = null;
@@ -17,11 +10,7 @@ export class SoundEngine {
   private bassStep = 0;
   private bassRunning = false;
 
-  private speechRunning = false;
-  private speechIdx = 0;
-  private speechTimer: number | null = null;
   private speechAudio: HTMLAudioElement | null = null;
-  private speechSubtitleCb: ((line: string) => void) | null = null;
 
   public isMuted(): boolean {
     return this.muted;
@@ -34,9 +23,6 @@ export class SoundEngine {
     }
     if (this.speechAudio) {
       this.speechAudio.muted = mute;
-    }
-    if (mute && typeof window !== 'undefined' && 'speechSynthesis' in window) {
-      window.speechSynthesis.cancel();
     }
   }
 
@@ -198,73 +184,24 @@ export class SoundEngine {
     }
   }
 
-  public startRamSpeech(onSubtitle?: (line: string) => void): void {
-    this.speechSubtitleCb = onSubtitle ?? null;
-    if (this.speechRunning) return;
-    this.speechRunning = true;
-
-    // Try optional bundled ./sam-speech.mp3 first, otherwise cycle Web Speech API + subtitle ticker
-    if (typeof Audio !== 'undefined' && !this.speechAudio) {
+  public startRamSpeech(restart = false): void {
+    if (typeof Audio === 'undefined') return;
+    if (!this.speechAudio) {
       const audio = new Audio('./sam-speech.mp3');
       audio.loop = true;
-      audio.volume = 0.55;
-      audio.muted = this.muted;
-      audio.addEventListener('error', () => {
-        if (this.speechAudio === audio) {
-          this.speechAudio = null;
-        }
-      });
+      audio.volume = 0.72;
       this.speechAudio = audio;
-      void audio.play().catch(() => {
-        this.speechAudio = null;
-      });
     }
-
-    const speakNext = () => {
-      if (!this.speechRunning) return;
-      const line = SAM_RAM_SPEECH_LINES[this.speechIdx % SAM_RAM_SPEECH_LINES.length];
-      this.speechIdx++;
-      this.speechSubtitleCb?.(line);
-
-      if (!this.speechAudio && !this.muted && typeof window !== 'undefined' && 'speechSynthesis' in window) {
-        try {
-          window.speechSynthesis.cancel();
-          const utter = new SpeechSynthesisUtterance(line);
-          utter.rate = 1.04;
-          utter.pitch = 0.92;
-          utter.volume = 0.85;
-          utter.onend = () => {
-            if (!this.speechRunning) return;
-            this.speechTimer = window.setTimeout(speakNext, 1600);
-          };
-          utter.onerror = () => {
-            if (!this.speechRunning) return;
-            this.speechTimer = window.setTimeout(speakNext, 4200);
-          };
-          window.speechSynthesis.speak(utter);
-          return;
-        } catch {
-          // Fall through to subtitle timer
-        }
-      }
-
-      this.speechTimer = window.setTimeout(speakNext, 4800);
-    };
-
-    speakNext();
+    this.speechAudio.muted = this.muted;
+    if (restart) {
+      this.speechAudio.currentTime = 0;
+    }
+    void this.speechAudio.play().catch(() => {});
   }
 
   public stopRamSpeech(): void {
-    this.speechRunning = false;
-    if (this.speechTimer !== null) {
-      window.clearTimeout(this.speechTimer);
-      this.speechTimer = null;
-    }
     if (this.speechAudio) {
       this.speechAudio.pause();
-    }
-    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-      window.speechSynthesis.cancel();
     }
   }
 }

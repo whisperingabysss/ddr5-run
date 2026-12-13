@@ -176,12 +176,8 @@ export class Hud {
       this.bossHpFill.style.width = `${pct}%`;
     }
 
-    // Sam Altman RAM Speech Subtitle Ticker
-    const showSpeech = state.phase === 'playing' && Boolean(state.speechSubtitle);
-    this.speechTicker.classList.toggle('hidden', !showSpeech);
-    if (showSpeech) {
-      this.speechTicker.textContent = `🎙️ SAM: "${state.speechSubtitle}"`;
-    }
+    // Keep screen unobstructed while Sam's actual podcast clip plays
+    this.speechTicker.classList.add('hidden');
 
     // Active power-ups pills
     const pills: string[] = [];

@@ -15,6 +15,11 @@ export class Hud {
   private readonly chipsEl: HTMLElement;
   private readonly speedEl: HTMLElement;
   private readonly threatBanner: HTMLElement;
+  private readonly bossHud: HTMLElement;
+  private readonly bossNameEl: HTMLElement;
+  private readonly bossHpFill: HTMLElement;
+  private readonly bossBannerEl: HTMLElement;
+  private readonly speechTicker: HTMLElement;
   private readonly powerUpBar: HTMLElement;
   private readonly pauseBtn: HTMLButtonElement;
   private readonly muteBtn: HTMLButtonElement;
@@ -59,6 +64,16 @@ export class Hud {
       </div>
 
       <div class="threat-banner hidden" id="threat-banner">⚠ SAM ALTMAN IS CLOSING IN! ⚠</div>
+      <div class="boss-hud hidden" id="boss-hud">
+        <div class="boss-header">
+          <span class="boss-name" id="boss-name">SENIOR OPENAI DEV</span>
+          <span class="boss-sub" id="boss-banner">⚡ FIBER OPTIC LASER ACTIVE!</span>
+        </div>
+        <div class="boss-hp-track">
+          <div class="boss-hp-fill" id="boss-hp-fill"></div>
+        </div>
+      </div>
+      <div class="speech-ticker hidden" id="speech-ticker"></div>
       <div class="powerup-bar" id="powerup-bar"></div>
 
       <div class="overlay" id="overlay-menu">
@@ -112,6 +127,11 @@ export class Hud {
     this.chipsEl = this.root.querySelector('#hud-chips')!;
     this.speedEl = this.root.querySelector('#hud-speed')!;
     this.threatBanner = this.root.querySelector('#threat-banner')!;
+    this.bossHud = this.root.querySelector('#boss-hud')!;
+    this.bossNameEl = this.root.querySelector('#boss-name')!;
+    this.bossHpFill = this.root.querySelector('#boss-hp-fill')!;
+    this.bossBannerEl = this.root.querySelector('#boss-banner')!;
+    this.speechTicker = this.root.querySelector('#speech-ticker')!;
     this.powerUpBar = this.root.querySelector('#powerup-bar')!;
     this.pauseBtn = this.root.querySelector('#btn-pause')!;
     this.muteBtn = this.root.querySelector('#btn-mute')!;
@@ -143,8 +163,25 @@ export class Hud {
     this.pauseBtn.style.display = state.phase === 'playing' || state.phase === 'paused' ? 'grid' : 'none';
 
     // Threat warning
-    const showThreat = state.phase === 'playing' && state.samThreat > 0.65;
+    const showThreat = state.phase === 'playing' && state.samThreat > 0.65 && !state.boss.active;
     this.threatBanner.classList.toggle('hidden', !showThreat);
+
+    // Boss HP Bar
+    const showBoss = state.phase === 'playing' && state.boss.active;
+    this.bossHud.classList.toggle('hidden', !showBoss);
+    if (showBoss) {
+      this.bossNameEl.textContent = state.boss.name;
+      this.bossBannerEl.textContent = state.boss.bannerText;
+      const pct = Math.max(0, Math.min(100, (state.boss.hp / Math.max(1, state.boss.maxHp)) * 100));
+      this.bossHpFill.style.width = `${pct}%`;
+    }
+
+    // Sam Altman RAM Speech Subtitle Ticker
+    const showSpeech = state.phase === 'playing' && Boolean(state.speechSubtitle);
+    this.speechTicker.classList.toggle('hidden', !showSpeech);
+    if (showSpeech) {
+      this.speechTicker.textContent = `🎙️ SAM: "${state.speechSubtitle}"`;
+    }
 
     // Active power-ups pills
     const pills: string[] = [];

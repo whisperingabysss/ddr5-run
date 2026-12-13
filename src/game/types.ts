@@ -7,7 +7,7 @@ export const GRAVITY = 52;
 export const JUMP_VELOCITY = 17.5;
 export const SLIDE_DURATION = 0.65;
 
-export type GamePhase = 'menu' | 'playing' | 'paused' | 'gameover';
+export type GamePhase = 'menu' | 'playing' | 'paused' | 'caught' | 'gameover';
 
 export type PowerUpType = 'xmp' | 'shield' | 'magnet';
 
@@ -19,6 +19,14 @@ export interface ActivePowerUps {
   magnet: number;  // remaining seconds
 }
 
+export interface BossHudState {
+  active: boolean;
+  name: string;
+  hp: number;
+  maxHp: number;
+  bannerText: string;
+}
+
 export interface HudState {
   phase: GamePhase;
   score: number;
@@ -28,6 +36,8 @@ export interface HudState {
   mtSpeed: number;
   samThreat: number; // 0..1.2 proximity meter
   powerUps: ActivePowerUps;
+  boss: BossHudState;
+  speechSubtitle: string;
   muted: boolean;
   gameOverReason: string;
 }

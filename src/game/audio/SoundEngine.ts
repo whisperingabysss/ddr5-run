@@ -2,6 +2,13 @@
  * Procedural Web Audio API synthesizer for sound effects and a pulsing bassline.
  * Initializes lazily on the first user gesture so browsers never block it.
  */
+const SAM_RAM_SPEECH_LINES = [
+  "People don't need RAM sitting in their own computers.",
+  "From a global allocation perspective, it's terrible to have DRAM sitting in your PC used 5% of the time.",
+  'You want maximum utilization in the cloud. Hand over that 64 gigabytes of DDR5.',
+  'Why keep RAM at home when the Stargate cluster needs more compute?',
+] as const;
+
 export class SoundEngine {
   private ctx: AudioContext | null = null;
   private masterGain: GainNode | null = null;
@@ -9,6 +16,12 @@ export class SoundEngine {
   private bassTimer: number | null = null;
   private bassStep = 0;
   private bassRunning = false;
+
+  private speechRunning = false;
+  private speechIdx = 0;
+  private speechTimer: number | null = null;
+  private speechAudio: HTMLAudioElement | null = null;
+  private speechSubtitleCb: ((line: string) => void) | null = null;
 
   public isMuted(): boolean {
     return this.muted;
@@ -18,6 +31,12 @@ export class SoundEngine {
     this.muted = mute;
     if (this.masterGain && this.ctx) {
       this.masterGain.gain.setTargetAtTime(mute ? 0 : 0.45, this.ctx.currentTime, 0.02);
+    }
+    if (this.speechAudio) {
+      this.speechAudio.muted = mute;
+    }
+    if (mute && typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
     }
   }
 
@@ -118,8 +137,37 @@ export class SoundEngine {
     this.tone(540, 120, 0.22, 'sawtooth', 0.16, 0.04);
   }
 
+  public playLaser(): void {
+    this.tone(1180, 320, 0.09, 'sawtooth', 0.13);
+    this.tone(1520, 560, 0.06, 'sine', 0.09);
+  }
+
+  public playBossHit(): void {
+    this.tone(240, 95, 0.11, 'square', 0.18);
+    this.tone(520, 310, 0.08, 'triangle', 0.12);
+  }
+
+  public playBossWarn(): void {
+    this.tone(660, 880, 0.12, 'square', 0.16);
+    this.tone(880, 660, 0.12, 'square', 0.16, 0.13);
+  }
+
+  public playBossDefeat(): void {
+    const notes = [392, 523.25, 659.25, 783.99, 1046.5, 1318.5];
+    notes.forEach((n, i) => {
+      this.tone(n, n * 1.06, 0.15, 'triangle', 0.24, i * 0.06);
+    });
+  }
+
+  public playClusterSlam(): void {
+    this.tone(140, 38, 0.35, 'sawtooth', 0.34);
+    this.tone(440, 110, 0.24, 'square', 0.22);
+    this.tone(980, 1420, 0.16, 'sine', 0.2, 0.08);
+  }
+
   public playGameOver(): void {
     this.stopBassLoop();
+    this.stopRamSpeech();
     const notes = [392, 349.23, 311.13, 220];
     notes.forEach((n, i) => {
       this.tone(n, n * 0.92, 0.22, 'sawtooth', 0.22, i * 0.12);
@@ -138,7 +186,7 @@ export class SoundEngine {
       if (!this.bassRunning || this.muted) return;
       const freq = pattern[this.bassStep % pattern.length];
       this.bassStep++;
-      this.tone(freq, freq * 0.98, 0.11, 'sawtooth', 0.065);
+      this.tone(freq, freq * 0.98, 0.11, 'sawtooth', 0.05);
     }, 115);
   }
 
@@ -147,6 +195,76 @@ export class SoundEngine {
     if (this.bassTimer !== null) {
       window.clearInterval(this.bassTimer);
       this.bassTimer = null;
+    }
+  }
+
+  public startRamSpeech(onSubtitle?: (line: string) => void): void {
+    this.speechSubtitleCb = onSubtitle ?? null;
+    if (this.speechRunning) return;
+    this.speechRunning = true;
+
+    // Try optional bundled ./sam-speech.mp3 first, otherwise cycle Web Speech API + subtitle ticker
+    if (typeof Audio !== 'undefined' && !this.speechAudio) {
+      const audio = new Audio('./sam-speech.mp3');
+      audio.loop = true;
+      audio.volume = 0.55;
+      audio.muted = this.muted;
+      audio.addEventListener('error', () => {
+        if (this.speechAudio === audio) {
+          this.speechAudio = null;
+        }
+      });
+      this.speechAudio = audio;
+      void audio.play().catch(() => {
+        this.speechAudio = null;
+      });
+    }
+
+    const speakNext = () => {
+      if (!this.speechRunning) return;
+      const line = SAM_RAM_SPEECH_LINES[this.speechIdx % SAM_RAM_SPEECH_LINES.length];
+      this.speechIdx++;
+      this.speechSubtitleCb?.(line);
+
+      if (!this.speechAudio && !this.muted && typeof window !== 'undefined' && 'speechSynthesis' in window) {
+        try {
+          window.speechSynthesis.cancel();
+          const utter = new SpeechSynthesisUtterance(line);
+          utter.rate = 1.04;
+          utter.pitch = 0.92;
+          utter.volume = 0.85;
+          utter.onend = () => {
+            if (!this.speechRunning) return;
+            this.speechTimer = window.setTimeout(speakNext, 1600);
+          };
+          utter.onerror = () => {
+            if (!this.speechRunning) return;
+            this.speechTimer = window.setTimeout(speakNext, 4200);
+          };
+          window.speechSynthesis.speak(utter);
+          return;
+        } catch {
+          // Fall through to subtitle timer
+        }
+      }
+
+      this.speechTimer = window.setTimeout(speakNext, 4800);
+    };
+
+    speakNext();
+  }
+
+  public stopRamSpeech(): void {
+    this.speechRunning = false;
+    if (this.speechTimer !== null) {
+      window.clearTimeout(this.speechTimer);
+      this.speechTimer = null;
+    }
+    if (this.speechAudio) {
+      this.speechAudio.pause();
+    }
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
     }
   }
 }

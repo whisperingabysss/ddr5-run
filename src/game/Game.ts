@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { SoundEngine } from './audio/SoundEngine';
+import { BossManager } from './entities/BossManager';
+import { ClusterCutscene } from './entities/ClusterCutscene';
 import { RamStick } from './entities/RamStick';
 import { SamAltman } from './entities/SamAltman';
 import {
@@ -26,6 +28,8 @@ export class Game {
   private readonly sam = new SamAltman();
   private readonly track = new DatacenterTrack();
   private readonly obstacles = new ObstacleManager();
+  private readonly cutscene = new ClusterCutscene();
+  private readonly boss = new BossManager();
   private readonly hud: Hud;
 
   private phase: GamePhase = 'menu';
@@ -39,6 +43,10 @@ export class Game {
   private shakeIntensity = 0;
   private menuOrbitAngle = 0;
   private gameOverReason = '';
+  private pendingGameOverReason = '';
+  private nextBossScore = 10000;
+  private bossTier = 1;
+  private speechSubtitle = '';
 
   private powerUps: ActivePowerUps = {
     xmp: 0,
@@ -79,6 +87,8 @@ export class Game {
     this.scene.add(this.obstacles.group);
     this.scene.add(this.ram.group);
     this.scene.add(this.sam.group);
+    this.scene.add(this.cutscene.group);
+    this.scene.add(this.boss.group);
 
     this.hud = new Hud(container, {
       onStart: () => this.startRun(),
@@ -187,6 +197,11 @@ export class Game {
       case 'KeyS':
         if (this.ram.slide()) this.sound.playSlide();
         break;
+      case 'KeyF':
+      case 'ShiftLeft':
+      case 'ShiftRight':
+        this.boss.triggerManualShot(this.ram.laneIndex, this.ram.group.position, this.sound);
+        break;
     }
   };
 
@@ -208,7 +223,10 @@ export class Game {
     const dy = e.changedTouches[0].clientY - this.touchStartY;
     const threshold = 28;
 
-    if (Math.abs(dx) < threshold && Math.abs(dy) < threshold) return;
+    if (Math.abs(dx) < threshold && Math.abs(dy) < threshold) {
+      this.boss.triggerManualShot(this.ram.laneIndex, this.ram.group.position, this.sound);
+      return;
+    }
 
     if (Math.abs(dx) > Math.abs(dy)) {
       if (this.ram.moveLane(dx > 0 ? 1 : -1)) this.sound.playLaneSwitch();
@@ -229,14 +247,25 @@ export class Game {
     this.speed = BASE_SPEED;
     this.shakeTime = 0;
     this.gameOverReason = '';
+    this.pendingGameOverReason = '';
+    this.nextBossScore = 10000;
+    this.bossTier = 1;
+    this.speechSubtitle = '';
     this.powerUps = { xmp: 0, shield: false, magnet: 0 };
 
     this.ram.reset();
+    this.ram.group.rotation.set(0, 0, 0);
     this.sam.reset();
+    this.sam.group.rotation.set(0, 0, 0);
     this.track.reset();
     this.obstacles.reset();
+    this.cutscene.hide();
+    this.boss.reset();
 
     this.sound.startBassLoop();
+    this.sound.startRamSpeech((line) => {
+      this.speechSubtitle = line;
+    });
     this.syncHud();
   }
 
@@ -244,15 +273,32 @@ export class Game {
     if (this.phase === 'playing') {
       this.phase = 'paused';
       this.sound.stopBassLoop();
+      this.sound.stopRamSpeech();
     } else if (this.phase === 'paused') {
       this.phase = 'playing';
       this.lastTime = performance.now();
       this.sound.startBassLoop();
+      this.sound.startRamSpeech((line) => {
+        this.speechSubtitle = line;
+      });
     }
     this.syncHud();
   }
 
-  private triggerGameOver(reason?: string): void {
+  private triggerCaught(reason?: string): void {
+    this.phase = 'caught';
+    this.sound.stopBassLoop();
+    this.sound.stopRamSpeech();
+    this.sound.playStumble();
+    this.addShake(0.32, 0.25);
+    this.boss.reset();
+    this.pendingGameOverReason =
+      reason ?? GAME_OVER_REASONS[Math.floor(Math.random() * GAME_OVER_REASONS.length)];
+    this.cutscene.start(this.ram.group.position, this.sam.group.position);
+    this.syncHud();
+  }
+
+  private finishGameOver(reason?: string): void {
     this.phase = 'gameover';
     this.sound.playGameOver();
     this.addShake(0.45, 0.35);
@@ -279,6 +325,19 @@ export class Game {
 
     if (this.phase === 'playing') {
       this.updatePlaying(dt);
+    } else if (this.phase === 'caught') {
+      this.obstacles.update(dt, 0, this.distance, this.ram.getHitbox(), this.ram.group.position, false, false, true);
+      const done = this.cutscene.update(
+        dt,
+        this.ram.group,
+        this.sam.group,
+        this.camera,
+        this.sound,
+        (pos, color, count) => this.obstacles.spawnBurst(pos, color, count)
+      );
+      if (done) {
+        this.finishGameOver(this.pendingGameOverReason);
+      }
     } else if (this.phase === 'menu') {
       this.updateMenu(dt);
     } else {
@@ -322,10 +381,15 @@ export class Game {
     const targetSpeed = Math.min(MAX_SPEED, BASE_SPEED + this.distance * 0.018);
     this.speed = xmpActive ? Math.min(MAX_SPEED + 12, targetSpeed * 1.35) : targetSpeed;
 
-    // Advance distance & score
+    // Advance distance & score (paced so 10k Senior OpenAI Dev boss hits in ~50-65s)
     const distDelta = this.speed * dt;
     this.distance += distDelta;
-    this.score += distDelta * (xmpActive ? 2.5 : 1);
+    this.score += distDelta * (xmpActive ? 6.0 : 3.5);
+
+    // Trigger Senior OpenAI Developer boss fight every 10,000 points
+    if (this.score >= this.nextBossScore && !this.boss.isActive()) {
+      this.boss.startBoss(this.bossTier, this.sound);
+    }
 
     // Update entities & world
     this.ram.update(dt, this.speed, xmpActive, this.powerUps.shield, true);
@@ -339,13 +403,14 @@ export class Game {
       this.ram.getHitbox(),
       this.ram.group.position,
       xmpActive,
-      magnetActive
+      magnetActive,
+      this.boss.isActive()
     );
 
     if (step.chipsCollected > 0) {
       this.chips += step.chipsCollected;
       this.chipStreak += step.chipsCollected;
-      this.score += step.chipsCollected * 50;
+      this.score += step.chipsCollected * 100;
       this.sound.playChip(this.chipStreak);
     }
 
@@ -369,7 +434,7 @@ export class Game {
       this.sound.playStumble();
       const caught = this.sam.surge();
       if (caught) {
-        this.triggerGameOver('Sam caught up after you tripped on a server edge.');
+        this.triggerCaught('Sam caught up and slammed you into the Stargate Cluster!');
         return;
       }
     } else if (step.hitKind === 'fatal') {
@@ -380,7 +445,34 @@ export class Game {
         this.sound.playShieldBreak();
         this.obstacles.spawnBurst(this.ram.group.position.clone().setY(1.1), 0x38bdf8, 20);
       } else {
-        this.triggerGameOver();
+        this.triggerCaught();
+        return;
+      }
+    }
+
+    // Boss fight update & attacks
+    const bossRes = this.boss.update(
+      dt,
+      this.ram.laneIndex,
+      this.ram.getHitbox(),
+      this.ram.group.position,
+      this.sound,
+      (pos, color, count) => this.obstacles.spawnBurst(pos, color, count)
+    );
+    if (bossRes.bossDefeated) {
+      this.score += bossRes.bonusScore;
+      this.bossTier++;
+      this.nextBossScore = Math.floor(this.score) + 10000;
+      this.addShake(0.35, 0.28);
+    } else if (bossRes.hitPlayer) {
+      if (this.powerUps.shield) {
+        this.powerUps.shield = false;
+        this.ram.triggerStumble();
+        this.addShake(0.26, 0.2);
+        this.sound.playShieldBreak();
+        this.obstacles.spawnBurst(this.ram.group.position.clone().setY(1.1), 0x38bdf8, 20);
+      } else {
+        this.triggerCaught('Wrecked by the Senior OpenAI Developer and allocated to GPT-6.');
         return;
       }
     }
@@ -426,6 +518,8 @@ export class Game {
       mtSpeed,
       samThreat: this.sam.proximity,
       powerUps: { ...this.powerUps },
+      boss: this.boss.getHudState(),
+      speechSubtitle: this.speechSubtitle,
       muted: this.sound.isMuted(),
       gameOverReason: this.gameOverReason,
     };

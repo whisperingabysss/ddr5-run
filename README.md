@@ -12,7 +12,10 @@ Grab the latest Android APK directly from the [GitHub Releases page](https://git
 
 - **3-Lane Subway-Surfers-Style 3D Action** — Dodge towering H100 GPU racks, jump over cooling server blades, slide under `$7 TRILLION` training laser gates, and weave past rolling server trolleys.
 - **Procedural 3D DDR5 Stick** — Matte-black aluminum heatspreader, gold 288-pin contact edge with off-center DDR5 key notch, cycling RGB light bar, and animated sprinting limbs.
-- **Sam Altman & SAMCOINS** — Sam bursts into chase right at the start before falling behind once you break free (and surges back if you trip!). Collect spinning golden **SAMCOINS** stamped with Sam's face along the track.
+- **Sam Altman & SAMCOINS** — Sam bursts into chase right at the start before falling behind once you break free (and surges back if you trip!). If he catches you, watch the **Stargate Cluster Insertion Cutscene** as he slams you into a server DIMM slot. Collect spinning golden **SAMCOINS** stamped with Sam's face along the track.
+- **10k Point Boss Fights** — Reach 10,000 points to face a **Senior OpenAI Developer** (and stronger tiers every +10k). A **Fiber Optic Laser Cable** attaches to your DDR5 stick so you can blast him while dodging sudden jukes, Merge Conflict walls, Stack Overflow sweeps, and OOM beams.
+- **Goofy Illustrated Obstacles** — High-contrast NVIDIA H100 GPUs (`$40,000 — NO GAMERS`), sweating `99°C` server blades, `$7 Trillion` cash-stack laser gates, and angry Stargate Express trolleys.
+- **Sam's "People Don't Need RAM" BGM** — Viral DRAM speech loop with live subtitle ticker + procedural Web Audio synth SFX.
 - **Power-Ups**:
   - **XMP Overclock** — Rainbow strobe overdrive, turbo speed, and smash right through obstacles for bonus points.
   - **Thermal Paste Shield** — Absorbs one fatal collision.

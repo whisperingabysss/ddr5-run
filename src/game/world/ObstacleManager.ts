@@ -36,25 +36,253 @@ export interface StepResult {
   hitKind: 'none' | 'stumble' | 'fatal';
 }
 
-function createWarningTexture(title: string, bg: string, fg: string): THREE.CanvasTexture {
+function createH100ArtTexture(): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
-  canvas.width = 256;
-  canvas.height = 128;
+  canvas.width = 512;
+  canvas.height = 512;
   const ctx = canvas.getContext('2d')!;
 
-  ctx.fillStyle = bg;
-  ctx.fillRect(0, 0, 256, 128);
+  // Emerald PCB + metallic dark shroud
+  ctx.fillStyle = '#062c1b';
+  ctx.fillRect(0, 0, 512, 512);
+  ctx.fillStyle = '#111827';
+  ctx.beginPath();
+  ctx.roundRect(20, 20, 472, 472, 24);
+  ctx.fill();
+  ctx.strokeStyle = '#4ade80';
+  ctx.lineWidth = 10;
+  ctx.stroke();
 
-  // Hazard border stripes
-  ctx.strokeStyle = fg;
-  ctx.lineWidth = 8;
-  ctx.strokeRect(6, 6, 244, 116);
+  // Gold heatsink fins at top
+  ctx.fillStyle = '#eab308';
+  for (let x = 44; x < 468; x += 22) {
+    ctx.fillRect(x, 38, 12, 58);
+  }
 
-  ctx.fillStyle = fg;
+  // Dual cooling fans
+  for (const cx of [148, 364]) {
+    ctx.fillStyle = '#0f172a';
+    ctx.beginPath();
+    ctx.arc(cx, 215, 86, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#22c55e';
+    ctx.lineWidth = 6;
+    ctx.stroke();
+
+    // Fan blades
+    ctx.fillStyle = '#334155';
+    for (let b = 0; b < 6; b++) {
+      ctx.save();
+      ctx.translate(cx, 215);
+      ctx.rotate((b * Math.PI) / 3);
+      ctx.fillRect(-10, -76, 20, 62);
+      ctx.restore();
+    }
+
+    // Goofy wide cartoon eyes inside the fans!
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(cx, 215, 34, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#020617';
+    ctx.beginPath();
+    ctx.arc(cx + (cx < 256 ? 8 : -8), 218, 15, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(cx + (cx < 256 ? 12 : -4), 212, 5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Price & meme badges
+  ctx.fillStyle = '#22c55e';
+  ctx.font = '900 48px "Inter", system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('NVIDIA H100', 256, 365);
+
+  ctx.fillStyle = '#facc15';
+  ctx.font = '900 34px monospace';
+  ctx.fillText('$40,000 GPU', 256, 412);
+
+  ctx.fillStyle = '#ef4444';
+  ctx.beginPath();
+  ctx.roundRect(126, 430, 260, 44, 12);
+  ctx.fill();
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '900 26px "Inter", system-ui, sans-serif';
+  ctx.fillText('NO GAMERS ALLOWED', 256, 460);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function createBladeArtTexture(): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 256;
+  const ctx = canvas.getContext('2d')!;
+
+  ctx.fillStyle = '#082f49';
+  ctx.fillRect(0, 0, 512, 256);
+
+  // Yellow & black hazard chevrons along bottom
+  ctx.fillStyle = '#facc15';
+  ctx.fillRect(0, 206, 512, 50);
+  ctx.fillStyle = '#0f172a';
+  for (let x = -40; x < 540; x += 48) {
+    ctx.beginPath();
+    ctx.moveTo(x, 256);
+    ctx.lineTo(x + 24, 256);
+    ctx.lineTo(x + 44, 206);
+    ctx.lineTo(x + 20, 206);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  // Twin turbine fans
+  for (const cx of [92, 420]) {
+    ctx.fillStyle = '#0f172a';
+    ctx.beginPath();
+    ctx.arc(cx, 108, 62, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 6;
+    ctx.stroke();
+    ctx.fillStyle = '#38bdf8';
+    for (let b = 0; b < 5; b++) {
+      ctx.save();
+      ctx.translate(cx, 108);
+      ctx.rotate((b * Math.PI * 2) / 5);
+      ctx.fillRect(-7, -50, 14, 42);
+      ctx.restore();
+    }
+  }
+
+  // Sweating cartoon CPU box in center
+  ctx.fillStyle = '#1e293b';
+  ctx.strokeStyle = '#f97316';
+  ctx.lineWidth = 6;
+  ctx.beginPath();
+  ctx.roundRect(178, 28, 156, 152, 18);
+  ctx.fill();
+  ctx.stroke();
+
+  // Sweat drop + panicked face
+  ctx.fillStyle = '#38bdf8';
+  ctx.beginPath();
+  ctx.arc(312, 54, 11, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath();
+  ctx.arc(228, 86, 14, 0, Math.PI * 2);
+  ctx.arc(284, 86, 14, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#020617';
+  ctx.beginPath();
+  ctx.arc(228, 88, 6, 0, Math.PI * 2);
+  ctx.arc(284, 88, 6, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#facc15';
   ctx.font = '900 32px "Inter", system-ui, sans-serif';
   ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(title, 128, 64);
+  ctx.fillText('99°C JUMP!', 256, 154);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function createFundingGateArtTexture(): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 256;
+  const ctx = canvas.getContext('2d')!;
+
+  ctx.fillStyle = '#450a0a';
+  ctx.fillRect(0, 0, 512, 256);
+  ctx.strokeStyle = '#ff2a55';
+  ctx.lineWidth = 10;
+  ctx.strokeRect(8, 8, 496, 240);
+
+  // Cartoon stack of $100 bills on left & right
+  for (const bx of [32, 372]) {
+    for (let layer = 0; layer < 4; layer++) {
+      ctx.fillStyle = layer % 2 === 0 ? '#16a34a' : '#22c55e';
+      ctx.fillRect(bx, 142 - layer * 18, 108, 48);
+      ctx.strokeStyle = '#052e16';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(bx, 142 - layer * 18, 108, 48);
+    }
+    ctx.fillStyle = '#fef08a';
+    ctx.font = '900 28px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText('$100', bx + 54, 118);
+  }
+
+  ctx.fillStyle = '#fde047';
+  ctx.font = '900 44px "Inter", system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('$7 TRILLION', 256, 86);
+
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '900 30px "Inter", system-ui, sans-serif';
+  ctx.fillText('SLIDE UNDER!', 256, 162);
+
+  ctx.fillStyle = '#ff2a55';
+  ctx.fillRect(156, 186, 200, 34);
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '900 22px monospace';
+  ctx.fillText('LASER GATE', 256, 210);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function createTrolleyArtTexture(): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 256;
+  const ctx = canvas.getContext('2d')!;
+
+  ctx.fillStyle = '#431407';
+  ctx.fillRect(0, 0, 512, 256);
+  ctx.strokeStyle = '#ff7b00';
+  ctx.lineWidth = 10;
+  ctx.strokeRect(8, 8, 496, 240);
+
+  // Angry runaway server cart eyes
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath();
+  ctx.arc(192, 92, 30, 0, Math.PI * 2);
+  ctx.arc(320, 92, 30, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#dc2626';
+  ctx.beginPath();
+  ctx.arc(198, 96, 13, 0, Math.PI * 2);
+  ctx.arc(314, 96, 13, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Angry eyebrows
+  ctx.strokeStyle = '#0f172a';
+  ctx.lineWidth = 12;
+  ctx.beginPath();
+  ctx.moveTo(150, 48);
+  ctx.lineTo(224, 72);
+  ctx.moveTo(362, 48);
+  ctx.lineTo(288, 72);
+  ctx.stroke();
+
+  ctx.fillStyle = '#fdba74';
+  ctx.font = '900 38px "Inter", system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('STARGATE EXPRESS', 256, 174);
+
+  ctx.fillStyle = '#facc15';
+  ctx.font = '900 24px monospace';
+  ctx.fillText('DODGE FAST!!', 256, 214);
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -166,10 +394,10 @@ export class ObstacleManager {
 
   private readonly particleGeo = new THREE.BoxGeometry(0.18, 0.18, 0.18);
 
-  private readonly h100Tex = createWarningTexture('H100 GPU', '#052e16', '#4ade80');
-  private readonly sevenTTex = createWarningTexture('SLIDE // $7T', '#450a0a', '#fde047');
-  private readonly bladeTex = createWarningTexture('JUMP // BLADE', '#082f49', '#38bdf8');
-  private readonly trolleyTex = createWarningTexture('RACK EXPRESS', '#431407', '#fdba74');
+  private readonly h100Tex = createH100ArtTexture();
+  private readonly sevenTTex = createFundingGateArtTexture();
+  private readonly bladeTex = createBladeArtTexture();
+  private readonly trolleyTex = createTrolleyArtTexture();
 
   private readonly worldBox = new THREE.Box3();
   private readonly tempVec = new THREE.Vector3();
@@ -343,10 +571,10 @@ export class ObstacleManager {
     }
 
     const sign = new THREE.Mesh(
-      new THREE.PlaneGeometry(2.1, 1.05),
+      new THREE.PlaneGeometry(2.2, 2.7),
       new THREE.MeshBasicMaterial({ map: this.h100Tex })
     );
-    sign.position.set(0, 2.2, 0.76);
+    sign.position.set(0, 1.85, 0.77);
     g.add(sign);
 
     const accent = new THREE.Mesh(
@@ -490,7 +718,8 @@ export class ObstacleManager {
     playerBox: THREE.Box3,
     playerPos: THREE.Vector3,
     xmpActive: boolean,
-    magnetActive: boolean
+    magnetActive: boolean,
+    pauseSpawning = false
   ): StepResult {
     const result: StepResult = {
       chipsCollected: 0,
@@ -499,13 +728,15 @@ export class ObstacleManager {
       hitKind: 'none',
     };
 
-    // Wave spawning
-    this.spawnDistAccum += speed * dt;
-    if (this.spawnDistAccum >= this.nextWaveDist) {
-      this.spawnDistAccum = 0;
-      const minGap = Math.max(19, 30 - distance * 0.008);
-      this.nextWaveDist = minGap + Math.random() * 9;
-      this.spawnWave(distance);
+    // Wave spawning (paused during boss fights so boss attacks have clean lanes)
+    if (!pauseSpawning) {
+      this.spawnDistAccum += speed * dt;
+      if (this.spawnDistAccum >= this.nextWaveDist) {
+        this.spawnDistAccum = 0;
+        const minGap = Math.max(19, 30 - distance * 0.008);
+        this.nextWaveDist = minGap + Math.random() * 9;
+        this.spawnWave(distance);
+      }
     }
 
     // Update obstacles & check collisions

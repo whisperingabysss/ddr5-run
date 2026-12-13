@@ -422,7 +422,8 @@ export class BossManager {
     playerBox: THREE.Box3,
     playerPos: THREE.Vector3,
     sound: SoundEngine,
-    spawnBurst: (pos: THREE.Vector3, colorHex: number, count?: number) => void
+    spawnBurst: (pos: THREE.Vector3, colorHex: number, count?: number) => void,
+    laserDamage = 1
   ): BossStepResult {
     const res: BossStepResult = {
       active: this.active,
@@ -501,7 +502,7 @@ export class BossManager {
       ) {
         this.group.remove(bolt.mesh);
         this.bolts.splice(i, 1);
-        this.hp -= 1;
+        this.hp -= laserDamage;
         this.hitFlashTimer = 0.08;
         sound.playBossHit();
         spawnBurst(new THREE.Vector3(this.bossX, 2.2, -16.5), 0x00f0ff, 8);

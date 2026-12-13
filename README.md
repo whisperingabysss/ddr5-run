@@ -14,6 +14,7 @@ Grab the latest Android APK directly from the [GitHub Releases page](https://git
 - **Procedural 3D DDR5 Stick** — Matte-black aluminum heatspreader, gold 288-pin contact edge with off-center DDR5 key notch, cycling RGB light bar, and animated sprinting limbs.
 - **Sam Altman & SAMCOINS** — Sam bursts into chase right at the start before falling behind once you break free (and surges back if you trip!). If he catches you, watch the **Stargate Cluster Insertion Cutscene** as he slams you into a server DIMM slot. Collect spinning golden **SAMCOINS** stamped with Sam's face along the track.
 - **10k Point Boss Fights** — Reach 10,000 points to face a **Senior OpenAI Developer** (and stronger tiers every +10k). A **Fiber Optic Laser Cable** attaches to your DDR5 stick so you can blast him while dodging sudden jukes, Merge Conflict walls, Stack Overflow sweeps, and OOM beams.
+- **7-Tier RAM Evolution Shop** — Start as a humble green `2GB DDR3` PCB stick and spend collected **SAMCOINS** to evolve through `8GB DDR4` → `16GB DDR5` → `64GB DDR5 RGB` → `128GB ECC` → `256GB HBM3E` → **FULL DATACENTER** (unlocking higher score multipliers, starting shields, passive coin magnet, and up to 5x Fiber Optic Laser damage!).
 - **Goofy Illustrated Obstacles** — High-contrast NVIDIA H100 GPUs (`$40,000 — NO GAMERS`), sweating `99°C` server blades, `$7 Trillion` cash-stack laser gates, and angry Stargate Express trolleys.
 - **Sam's "People Don't Need RAM" BGM** — Viral DRAM speech loop with live subtitle ticker + procedural Web Audio synth SFX.
 - **Power-Ups**:

@@ -1,9 +1,10 @@
-import { HudState } from '../types';
+import { HudState, RAM_TIERS } from '../types';
 
 export interface HudCallbacks {
   onStart: () => void;
   onResume: () => void;
   onRestart: () => void;
+  onUpgrade: () => void;
   onTogglePause: () => void;
   onToggleMute: () => void;
 }
@@ -33,6 +34,14 @@ export class Hud {
   private readonly finalChipsEl: HTMLElement;
   private readonly finalHighScoreEl: HTMLElement;
   private readonly gameOverReasonEl: HTMLElement;
+  private readonly menuTierBadge: HTMLElement;
+  private readonly hudTierLabel: HTMLElement;
+  private readonly menuWalletEl: HTMLElement;
+  private readonly menuUpgradeInfoEl: HTMLElement;
+  private readonly menuUpgradeBtn: HTMLButtonElement;
+  private readonly overWalletEl: HTMLElement;
+  private readonly overUpgradeInfoEl: HTMLElement;
+  private readonly overUpgradeBtn: HTMLButtonElement;
 
   constructor(container: HTMLElement, callbacks: HudCallbacks) {
     this.root = document.createElement('div');
@@ -53,8 +62,8 @@ export class Hud {
             <span class="stat-val gold" id="hud-chips">0</span>
           </div>
           <div class="stat-card">
-            <span class="stat-label">CLOCK</span>
-            <span class="stat-val cyan" id="hud-speed">4800 MT/s</span>
+            <span class="stat-label" id="hud-tier-label">DDR3 2GB</span>
+            <span class="stat-val cyan" id="hud-speed">1333 MT/s</span>
           </div>
         </div>
         <div class="hud-actions">
@@ -78,9 +87,16 @@ export class Hud {
 
       <div class="overlay" id="overlay-menu">
         <div class="panel">
-          <div class="badge">64GB DDR5 // 6400 MT/s // CL30</div>
+          <div class="badge" id="menu-tier-badge">2GB DDR3 // 1333 MT/s</div>
           <h1 class="title">DDR5 RUN</h1>
           <p class="subtitle">Escape Sam Altman before he feeds you into the $7T Stargate cluster.</p>
+          <div class="upgrade-card">
+            <div class="upgrade-top">
+              <span>💰 WALLET: <strong id="menu-wallet">0</strong> SAMCOINS</span>
+              <span class="upgrade-next" id="menu-upgrade-info">Next: 8GB DDR4</span>
+            </div>
+            <button class="upg-btn" id="btn-menu-upgrade">UPGRADE RAM (50 SAMCOINS)</button>
+          </div>
           <div class="controls-grid">
             <div><kbd>A</kbd> <kbd>D</kbd> / <kbd>←</kbd> <kbd>→</kbd><span>Switch Lanes</span></div>
             <div><kbd>W</kbd> / <kbd>↑</kbd> / <kbd>Space</kbd><span>Jump Over Blades</span></div>
@@ -114,6 +130,13 @@ export class Hud {
             <div><span>SAMCOINS</span><strong id="final-chips">0</strong></div>
             <div><span>HIGH SCORE</span><strong id="final-high">0</strong></div>
           </div>
+          <div class="upgrade-card">
+            <div class="upgrade-top">
+              <span>💰 WALLET: <strong id="over-wallet">0</strong> SAMCOINS</span>
+              <span class="upgrade-next" id="over-upgrade-info">Next: 8GB DDR4</span>
+            </div>
+            <button class="upg-btn" id="btn-over-upgrade">UPGRADE RAM (50 SAMCOINS)</button>
+          </div>
           <button class="cta-btn" id="btn-restart">BOOT AGAIN</button>
           <div class="hint">Press Space or Enter to retry</div>
         </div>
@@ -145,22 +168,56 @@ export class Hud {
     this.finalChipsEl = this.root.querySelector('#final-chips')!;
     this.finalHighScoreEl = this.root.querySelector('#final-high')!;
     this.gameOverReasonEl = this.root.querySelector('#gameover-reason')!;
+    this.menuTierBadge = this.root.querySelector('#menu-tier-badge')!;
+    this.hudTierLabel = this.root.querySelector('#hud-tier-label')!;
+    this.menuWalletEl = this.root.querySelector('#menu-wallet')!;
+    this.menuUpgradeInfoEl = this.root.querySelector('#menu-upgrade-info')!;
+    this.menuUpgradeBtn = this.root.querySelector('#btn-menu-upgrade')!;
+    this.overWalletEl = this.root.querySelector('#over-wallet')!;
+    this.overUpgradeInfoEl = this.root.querySelector('#over-upgrade-info')!;
+    this.overUpgradeBtn = this.root.querySelector('#btn-over-upgrade')!;
 
     this.root.querySelector('#btn-start')!.addEventListener('click', callbacks.onStart);
     this.root.querySelector('#btn-resume')!.addEventListener('click', callbacks.onResume);
     this.root.querySelector('#btn-pause-restart')!.addEventListener('click', callbacks.onRestart);
     this.root.querySelector('#btn-restart')!.addEventListener('click', callbacks.onRestart);
+    this.menuUpgradeBtn.addEventListener('click', callbacks.onUpgrade);
+    this.overUpgradeBtn.addEventListener('click', callbacks.onUpgrade);
     this.pauseBtn.addEventListener('click', callbacks.onTogglePause);
     this.muteBtn.addEventListener('click', callbacks.onToggleMute);
   }
 
   public render(state: HudState): void {
+    const tier = RAM_TIERS[state.tierIndex] ?? RAM_TIERS[0];
+    const nextTier = RAM_TIERS[state.tierIndex + 1];
+
     this.scoreEl.textContent = state.score.toLocaleString();
     this.distanceEl.textContent = `${state.distance}m`;
     this.chipsEl.textContent = state.chips.toLocaleString();
+    this.hudTierLabel.textContent = tier.shortLabel;
     this.speedEl.textContent = `${state.mtSpeed} MT/s`;
+    this.menuTierBadge.textContent = `${tier.name} // ${tier.baseMt} MT/s // ${tier.scoreMult}x SCORE`;
     this.muteBtn.textContent = state.muted ? '🔇' : '🔊';
     this.pauseBtn.style.display = state.phase === 'playing' || state.phase === 'paused' ? 'grid' : 'none';
+
+    const updateShop = (
+      walletEl: HTMLElement,
+      infoEl: HTMLElement,
+      btn: HTMLButtonElement
+    ) => {
+      walletEl.textContent = state.wallet.toLocaleString();
+      if (!nextTier) {
+        infoEl.textContent = tier.perk;
+        btn.textContent = '🏆 MAX TIER: FULL DATACENTER';
+        btn.disabled = true;
+      } else {
+        infoEl.textContent = `Next: ${nextTier.name} (${nextTier.perk})`;
+        btn.textContent = `UPGRADE TO ${nextTier.name} (${nextTier.cost} SAMCOINS)`;
+        btn.disabled = state.wallet < nextTier.cost;
+      }
+    };
+    updateShop(this.menuWalletEl, this.menuUpgradeInfoEl, this.menuUpgradeBtn);
+    updateShop(this.overWalletEl, this.overUpgradeInfoEl, this.overUpgradeBtn);
 
     // Threat warning
     const showThreat = state.phase === 'playing' && state.samThreat > 0.65 && !state.boss.active;

@@ -11,12 +11,15 @@ import {
   GamePhase,
   HudState,
   MAX_SPEED,
+  RAM_TIERS,
 } from './types';
 import { Hud } from './ui/Hud';
 import { DatacenterTrack } from './world/DatacenterTrack';
 import { ObstacleManager } from './world/ObstacleManager';
 
 const HIGHSCORE_KEY = 'ddr5_run_highscore';
+const WALLET_KEY = 'ddr5_run_wallet';
+const TIER_KEY = 'ddr5_run_tier';
 
 export class Game {
   private readonly scene = new THREE.Scene();
@@ -37,6 +40,8 @@ export class Game {
   private highScore = 0;
   private distance = 0;
   private chips = 0;
+  private wallet = 0;
+  private tierIndex = 0;
   private chipStreak = 0;
   private speed = BASE_SPEED;
   private shakeTime = 0;
@@ -61,6 +66,9 @@ export class Game {
 
   constructor(container: HTMLElement) {
     this.highScore = Number(localStorage.getItem(HIGHSCORE_KEY) || '0') || 0;
+    this.wallet = Number(localStorage.getItem(WALLET_KEY) || '0') || 0;
+    const savedTier = Number(localStorage.getItem(TIER_KEY) || '0') || 0;
+    this.tierIndex = Math.max(0, Math.min(RAM_TIERS.length - 1, savedTier));
 
     // Scene & fog (vibrant deep synth-indigo so obstacles read clearly far ahead)
     this.scene.background = new THREE.Color(0x0c142c);
@@ -94,6 +102,7 @@ export class Game {
       onStart: () => this.startRun(),
       onResume: () => this.togglePause(),
       onRestart: () => this.startRun(),
+      onUpgrade: () => this.upgradeRam(),
       onTogglePause: () => this.togglePause(),
       onToggleMute: () => {
         this.sound.toggleMute();
@@ -101,6 +110,7 @@ export class Game {
       },
     });
 
+    this.ram.setTier(this.tierIndex);
     this.ram.reset();
     this.sam.reset();
     this.bindEvents();
@@ -251,8 +261,10 @@ export class Game {
     this.nextBossScore = 10000;
     this.bossTier = 1;
     this.speechSubtitle = '';
-    this.powerUps = { xmp: 0, shield: false, magnet: 0 };
+    const tier = RAM_TIERS[this.tierIndex];
+    this.powerUps = { xmp: 0, shield: tier.startsWithShield, magnet: 0 };
 
+    this.ram.setTier(this.tierIndex);
     this.ram.reset();
     this.ram.group.rotation.set(0, 0, 0);
     this.sam.reset();
@@ -264,6 +276,23 @@ export class Game {
 
     this.sound.startBassLoop();
     this.sound.startRamSpeech(true);
+    this.syncHud();
+  }
+
+  public upgradeRam(): void {
+    if (this.tierIndex >= RAM_TIERS.length - 1) return;
+    const nextTier = RAM_TIERS[this.tierIndex + 1];
+    if (this.wallet < nextTier.cost) return;
+
+    this.sound.unlock();
+    this.wallet -= nextTier.cost;
+    this.tierIndex += 1;
+    localStorage.setItem(WALLET_KEY, String(this.wallet));
+    localStorage.setItem(TIER_KEY, String(this.tierIndex));
+
+    this.ram.setTier(this.tierIndex);
+    this.sound.playPowerUp();
+    this.obstacles.spawnBurst(this.ram.group.position.clone().setY(1.4), 0x00f0ff, 22);
     this.syncHud();
   }
 
@@ -377,10 +406,11 @@ export class Game {
     const targetSpeed = Math.min(MAX_SPEED, BASE_SPEED + this.distance * 0.018);
     this.speed = xmpActive ? Math.min(MAX_SPEED + 12, targetSpeed * 1.35) : targetSpeed;
 
-    // Advance distance & score (paced so 10k Senior OpenAI Dev boss hits in ~50-65s)
+    // Advance distance & score (scaled by RAM tier multiplier)
+    const tier = RAM_TIERS[this.tierIndex];
     const distDelta = this.speed * dt;
     this.distance += distDelta;
-    this.score += distDelta * (xmpActive ? 6.0 : 3.5);
+    this.score += distDelta * (xmpActive ? 6.0 : 3.5) * tier.scoreMult;
 
     // Trigger Senior OpenAI Developer boss fight every 10,000 points
     if (this.score >= this.nextBossScore && !this.boss.isActive()) {
@@ -399,14 +429,16 @@ export class Game {
       this.ram.getHitbox(),
       this.ram.group.position,
       xmpActive,
-      magnetActive,
+      magnetActive || tier.passiveMagnet,
       this.boss.isActive()
     );
 
     if (step.chipsCollected > 0) {
       this.chips += step.chipsCollected;
+      this.wallet += step.chipsCollected;
+      localStorage.setItem(WALLET_KEY, String(this.wallet));
       this.chipStreak += step.chipsCollected;
-      this.score += step.chipsCollected * 100;
+      this.score += step.chipsCollected * 100 * tier.scoreMult;
       this.sound.playChip(this.chipStreak);
     }
 
@@ -453,7 +485,8 @@ export class Game {
       this.ram.getHitbox(),
       this.ram.group.position,
       this.sound,
-      (pos, color, count) => this.obstacles.spawnBurst(pos, color, count)
+      (pos, color, count) => this.obstacles.spawnBurst(pos, color, count),
+      tier.laserDamage
     );
     if (bossRes.bossDefeated) {
       this.score += bossRes.bonusScore;
@@ -504,13 +537,16 @@ export class Game {
   }
 
   private syncHud(): void {
-    const mtSpeed = Math.round(4800 + ((this.speed - BASE_SPEED) / (MAX_SPEED - BASE_SPEED)) * 4000);
+    const tier = RAM_TIERS[this.tierIndex];
+    const mtSpeed = Math.round(tier.baseMt + ((this.speed - BASE_SPEED) / (MAX_SPEED - BASE_SPEED)) * 2400);
     const state: HudState = {
       phase: this.phase,
       score: Math.floor(this.score),
       highScore: Math.max(this.highScore, Math.floor(this.score)),
       distance: Math.floor(this.distance),
       chips: this.chips,
+      wallet: this.wallet,
+      tierIndex: this.tierIndex,
       mtSpeed,
       samThreat: this.sam.proximity,
       powerUps: { ...this.powerUps },

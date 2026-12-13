@@ -354,6 +354,59 @@ kbd {
   color: #64748b;
 }
 
+.upgrade-card {
+  background: rgba(15, 23, 42, 0.85);
+  border: 1px solid rgba(250, 204, 21, 0.4);
+  border-radius: 12px;
+  padding: 11px 12px;
+  margin-bottom: 14px;
+  text-align: left;
+}
+
+.upgrade-top {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 12px;
+  margin-bottom: 9px;
+  color: #cbd5e1;
+}
+
+.upgrade-top strong {
+  color: #facc15;
+}
+
+.upgrade-next {
+  color: #38bdf8;
+  font-weight: 700;
+  font-size: 11px;
+}
+
+.upg-btn {
+  width: 100%;
+  border: none;
+  border-radius: 10px;
+  padding: 10px 14px;
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  background: linear-gradient(135deg, #facc15, #f59e0b);
+  color: #111827;
+  transition: transform 0.12s, filter 0.12s;
+}
+
+.upg-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  filter: brightness(1.08);
+}
+
+.upg-btn:disabled {
+  background: #1e293b;
+  color: #64748b;
+  cursor: not-allowed;
+}
+
 .boss-hud {
   position: fixed;
   top: 86px;

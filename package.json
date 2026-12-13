@@ -1,0 +1,21 @@
+{
+  "name": "ddr5-run",
+  "version": "1.0.0",
+  "private": false,
+  "description": "Endless 3D runner where you play as a 64GB DDR5 stick of RAM escaping Sam Altman inside a hyperscale AI datacenter.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "three": "^0.172.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.3",
+    "vite": "^8.4.2",
+    "@types/three": "^0.172.0"
+  },
+  "license": "MIT"
+}

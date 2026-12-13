@@ -1,0 +1,429 @@
+import * as THREE from 'three';
+import { SoundEngine } from './audio/SoundEngine';
+import { RamStick } from './entities/RamStick';
+import { SamAltman } from './entities/SamAltman';
+import {
+  ActivePowerUps,
+  BASE_SPEED,
+  GAME_OVER_REASONS,
+  GamePhase,
+  HudState,
+  MAX_SPEED,
+} from './types';
+import { Hud } from './ui/Hud';
+import { DatacenterTrack } from './world/DatacenterTrack';
+import { ObstacleManager } from './world/ObstacleManager';
+
+const HIGHSCORE_KEY = 'ddr5_run_highscore';
+
+export class Game {
+  private readonly scene = new THREE.Scene();
+  private readonly camera: THREE.PerspectiveCamera;
+  private readonly renderer: THREE.WebGLRenderer;
+
+  private readonly sound = new SoundEngine();
+  private readonly ram = new RamStick();
+  private readonly sam = new SamAltman();
+  private readonly track = new DatacenterTrack();
+  private readonly obstacles = new ObstacleManager();
+  private readonly hud: Hud;
+
+  private phase: GamePhase = 'menu';
+  private score = 0;
+  private highScore = 0;
+  private distance = 0;
+  private chips = 0;
+  private chipStreak = 0;
+  private speed = BASE_SPEED;
+  private shakeTime = 0;
+  private shakeIntensity = 0;
+  private menuOrbitAngle = 0;
+  private gameOverReason = '';
+
+  private powerUps: ActivePowerUps = {
+    xmp: 0,
+    shield: false,
+    magnet: 0,
+  };
+
+  private lastTime = performance.now();
+  private touchStartX = 0;
+  private touchStartY = 0;
+  private touchActive = false;
+
+  constructor(container: HTMLElement) {
+    this.highScore = Number(localStorage.getItem(HIGHSCORE_KEY) || '0') || 0;
+
+    // Scene & fog
+    this.scene.background = new THREE.Color(0x040711);
+    this.scene.fog = new THREE.FogExp2(0x040711, 0.0115);
+
+    this.camera = new THREE.PerspectiveCamera(
+      62,
+      window.innerWidth / window.innerHeight,
+      0.1,
+      200
+    );
+    this.camera.position.set(0, 4.2, 7.0);
+
+    this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    this.renderer.setSize(window.innerWidth, window.innerHeight);
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    container.appendChild(this.renderer.domElement);
+
+    this.setupLighting();
+
+    this.scene.add(this.track.group);
+    this.scene.add(this.obstacles.group);
+    this.scene.add(this.ram.group);
+    this.scene.add(this.sam.group);
+
+    this.hud = new Hud(container, {
+      onStart: () => this.startRun(),
+      onResume: () => this.togglePause(),
+      onRestart: () => this.startRun(),
+      onTogglePause: () => this.togglePause(),
+      onToggleMute: () => {
+        this.sound.toggleMute();
+        this.syncHud();
+      },
+    });
+
+    this.ram.reset();
+    this.sam.reset();
+    this.bindEvents();
+    this.syncHud();
+    requestAnimationFrame(this.loop);
+  }
+
+  private setupLighting(): void {
+    const hemi = new THREE.HemisphereLight(0x38bdf8, 0x090d16, 1.0);
+    this.scene.add(hemi);
+
+    const dir = new THREE.DirectionalLight(0xffffff, 1.85);
+    dir.position.set(8, 18, 12);
+    dir.castShadow = true;
+    dir.shadow.mapSize.set(1024, 1024);
+    dir.shadow.camera.near = 1;
+    dir.shadow.camera.far = 50;
+    dir.shadow.camera.left = -12;
+    dir.shadow.camera.right = 12;
+    dir.shadow.camera.top = 12;
+    dir.shadow.camera.bottom = -12;
+    this.scene.add(dir);
+
+    const cyanRim = new THREE.PointLight(0x00f0ff, 2.2, 32);
+    cyanRim.position.set(-7, 4, -6);
+    this.scene.add(cyanRim);
+
+    const magentaRim = new THREE.PointLight(0xf43f5e, 1.8, 32);
+    magentaRim.position.set(7, 4, -8);
+    this.scene.add(magentaRim);
+  }
+
+  private bindEvents(): void {
+    window.addEventListener('resize', this.onResize);
+    window.addEventListener('keydown', this.onKeyDown);
+
+    const canvas = this.renderer.domElement;
+    canvas.addEventListener('touchstart', this.onTouchStart, { passive: true });
+    canvas.addEventListener('touchend', this.onTouchEnd, { passive: true });
+  }
+
+  private onResize = (): void => {
+    this.camera.aspect = window.innerWidth / window.innerHeight;
+    this.camera.updateProjectionMatrix();
+    this.renderer.setSize(window.innerWidth, window.innerHeight);
+  };
+
+  private onKeyDown = (e: KeyboardEvent): void => {
+    this.sound.unlock();
+
+    if (e.code === 'KeyM') {
+      this.sound.toggleMute();
+      this.syncHud();
+      return;
+    }
+
+    if (e.code === 'KeyP' || e.code === 'Escape') {
+      if (this.phase === 'playing' || this.phase === 'paused') {
+        this.togglePause();
+      }
+      return;
+    }
+
+    if (this.phase === 'menu' || this.phase === 'gameover') {
+      if (e.code === 'Space' || e.code === 'Enter') {
+        e.preventDefault();
+        this.startRun();
+      }
+      return;
+    }
+
+    if (this.phase !== 'playing') return;
+
+    switch (e.code) {
+      case 'ArrowLeft':
+      case 'KeyA':
+        if (this.ram.moveLane(-1)) this.sound.playLaneSwitch();
+        break;
+      case 'ArrowRight':
+      case 'KeyD':
+        if (this.ram.moveLane(1)) this.sound.playLaneSwitch();
+        break;
+      case 'ArrowUp':
+      case 'KeyW':
+      case 'Space':
+        e.preventDefault();
+        if (this.ram.jump()) this.sound.playJump();
+        break;
+      case 'ArrowDown':
+      case 'KeyS':
+        if (this.ram.slide()) this.sound.playSlide();
+        break;
+    }
+  };
+
+  private onTouchStart = (e: TouchEvent): void => {
+    if (e.touches.length === 0) return;
+    this.sound.unlock();
+    this.touchActive = true;
+    this.touchStartX = e.touches[0].clientX;
+    this.touchStartY = e.touches[0].clientY;
+  };
+
+  private onTouchEnd = (e: TouchEvent): void => {
+    if (!this.touchActive || e.changedTouches.length === 0) return;
+    this.touchActive = false;
+
+    if (this.phase !== 'playing') return;
+
+    const dx = e.changedTouches[0].clientX - this.touchStartX;
+    const dy = e.changedTouches[0].clientY - this.touchStartY;
+    const threshold = 28;
+
+    if (Math.abs(dx) < threshold && Math.abs(dy) < threshold) return;
+
+    if (Math.abs(dx) > Math.abs(dy)) {
+      if (this.ram.moveLane(dx > 0 ? 1 : -1)) this.sound.playLaneSwitch();
+    } else if (dy < 0) {
+      if (this.ram.jump()) this.sound.playJump();
+    } else {
+      if (this.ram.slide()) this.sound.playSlide();
+    }
+  };
+
+  public startRun(): void {
+    this.sound.unlock();
+    this.phase = 'playing';
+    this.score = 0;
+    this.distance = 0;
+    this.chips = 0;
+    this.chipStreak = 0;
+    this.speed = BASE_SPEED;
+    this.shakeTime = 0;
+    this.gameOverReason = '';
+    this.powerUps = { xmp: 0, shield: false, magnet: 0 };
+
+    this.ram.reset();
+    this.sam.reset();
+    this.track.reset();
+    this.obstacles.reset();
+
+    this.sound.startBassLoop();
+    this.syncHud();
+  }
+
+  public togglePause(): void {
+    if (this.phase === 'playing') {
+      this.phase = 'paused';
+      this.sound.stopBassLoop();
+    } else if (this.phase === 'paused') {
+      this.phase = 'playing';
+      this.lastTime = performance.now();
+      this.sound.startBassLoop();
+    }
+    this.syncHud();
+  }
+
+  private triggerGameOver(reason?: string): void {
+    this.phase = 'gameover';
+    this.sound.playGameOver();
+    this.addShake(0.45, 0.35);
+
+    const finalScore = Math.floor(this.score);
+    if (finalScore > this.highScore) {
+      this.highScore = finalScore;
+      localStorage.setItem(HIGHSCORE_KEY, String(this.highScore));
+    }
+
+    this.gameOverReason =
+      reason ?? GAME_OVER_REASONS[Math.floor(Math.random() * GAME_OVER_REASONS.length)];
+    this.syncHud();
+  }
+
+  private addShake(duration: number, intensity: number): void {
+    this.shakeTime = Math.max(this.shakeTime, duration);
+    this.shakeIntensity = Math.max(this.shakeIntensity, intensity);
+  }
+
+  private loop = (now: number): void => {
+    const dt = Math.min(0.05, (now - this.lastTime) / 1000);
+    this.lastTime = now;
+
+    if (this.phase === 'playing') {
+      this.updatePlaying(dt);
+    } else if (this.phase === 'menu') {
+      this.updateMenu(dt);
+    } else {
+      // Still let camera shake decay on gameover
+      this.updateCamera(dt, false);
+    }
+
+    this.renderer.render(this.scene, this.camera);
+    requestAnimationFrame(this.loop);
+  };
+
+  private updateMenu(dt: number): void {
+    this.menuOrbitAngle += dt * 0.35;
+    this.ram.update(dt, BASE_SPEED, false, false, false);
+    this.sam.update(dt, 0, BASE_SPEED, false);
+    this.track.update(dt, 10, false);
+
+    const camRadius = 5.4;
+    this.camera.position.set(
+      Math.sin(this.menuOrbitAngle) * camRadius,
+      2.75 + Math.sin(this.menuOrbitAngle * 1.4) * 0.25,
+      Math.cos(this.menuOrbitAngle) * camRadius + 1.2
+    );
+    this.camera.lookAt(0, 1.35, 1.0);
+  }
+
+  private updatePlaying(dt: number): void {
+    // Power-up timers
+    if (this.powerUps.xmp > 0) {
+      this.powerUps.xmp = Math.max(0, this.powerUps.xmp - dt);
+    }
+    if (this.powerUps.magnet > 0) {
+      this.powerUps.magnet = Math.max(0, this.powerUps.magnet - dt);
+    }
+
+    const xmpActive = this.powerUps.xmp > 0;
+    const magnetActive = this.powerUps.magnet > 0;
+
+    // Speed ramp
+    const targetSpeed = Math.min(MAX_SPEED, BASE_SPEED + this.distance * 0.018);
+    this.speed = xmpActive ? Math.min(MAX_SPEED + 12, targetSpeed * 1.35) : targetSpeed;
+
+    // Advance distance & score
+    const distDelta = this.speed * dt;
+    this.distance += distDelta;
+    this.score += distDelta * (xmpActive ? 2.5 : 1);
+
+    // Update entities & world
+    this.ram.update(dt, this.speed, xmpActive, this.powerUps.shield, true);
+    this.sam.update(dt, this.ram.group.position.x, this.speed, true);
+    this.track.update(dt, this.speed, xmpActive);
+
+    const step = this.obstacles.update(
+      dt,
+      this.speed,
+      this.distance,
+      this.ram.getHitbox(),
+      this.ram.group.position,
+      xmpActive,
+      magnetActive
+    );
+
+    if (step.chipsCollected > 0) {
+      this.chips += step.chipsCollected;
+      this.chipStreak += step.chipsCollected;
+      this.score += step.chipsCollected * 50;
+      this.sound.playChip(this.chipStreak);
+    }
+
+    if (step.smashedObstacles > 0) {
+      this.score += step.smashedObstacles * 250;
+      this.sound.playSmash();
+      this.addShake(0.16, 0.14);
+    }
+
+    if (step.powerUpCollected) {
+      this.sound.playPowerUp();
+      if (step.powerUpCollected === 'xmp') this.powerUps.xmp = 6.0;
+      if (step.powerUpCollected === 'shield') this.powerUps.shield = true;
+      if (step.powerUpCollected === 'magnet') this.powerUps.magnet = 8.0;
+    }
+
+    if (step.hitKind === 'stumble') {
+      this.chipStreak = 0;
+      this.ram.triggerStumble();
+      this.addShake(0.28, 0.22);
+      this.sound.playStumble();
+      const caught = this.sam.surge();
+      if (caught) {
+        this.triggerGameOver('Sam caught up after you tripped on a server edge.');
+        return;
+      }
+    } else if (step.hitKind === 'fatal') {
+      if (this.powerUps.shield) {
+        this.powerUps.shield = false;
+        this.ram.triggerStumble();
+        this.addShake(0.26, 0.2);
+        this.sound.playShieldBreak();
+        this.obstacles.spawnBurst(this.ram.group.position.clone().setY(1.1), 0x38bdf8, 20);
+      } else {
+        this.triggerGameOver();
+        return;
+      }
+    }
+
+    this.updateCamera(dt, xmpActive);
+    this.syncHud();
+  }
+
+  private updateCamera(dt: number, xmpActive: boolean): void {
+    const targetFov = xmpActive ? 74 : 62 + ((this.speed - BASE_SPEED) / (MAX_SPEED - BASE_SPEED)) * 8;
+    if (Math.abs(this.camera.fov - targetFov) > 0.05) {
+      this.camera.fov = THREE.MathUtils.lerp(this.camera.fov, targetFov, dt * 6);
+      this.camera.updateProjectionMatrix();
+    }
+
+    const baseCamX = this.ram.group.position.x * 0.52;
+    const baseCamY = 4.2 + this.ram.group.position.y * 0.35;
+    const baseCamZ = 7.4;
+
+    let shakeX = 0;
+    let shakeY = 0;
+    if (this.shakeTime > 0) {
+      this.shakeTime = Math.max(0, this.shakeTime - dt);
+      shakeX = (Math.random() - 0.5) * this.shakeIntensity;
+      shakeY = (Math.random() - 0.5) * this.shakeIntensity;
+    }
+
+    this.camera.position.x = THREE.MathUtils.lerp(this.camera.position.x, baseCamX, dt * 8) + shakeX;
+    this.camera.position.y = THREE.MathUtils.lerp(this.camera.position.y, baseCamY, dt * 8) + shakeY;
+    this.camera.position.z = baseCamZ;
+
+    this.camera.lookAt(this.ram.group.position.x * 0.4, 1.45, -8);
+  }
+
+  private syncHud(): void {
+    const mtSpeed = Math.round(4800 + ((this.speed - BASE_SPEED) / (MAX_SPEED - BASE_SPEED)) * 4000);
+    const state: HudState = {
+      phase: this.phase,
+      score: Math.floor(this.score),
+      highScore: Math.max(this.highScore, Math.floor(this.score)),
+      distance: Math.floor(this.distance),
+      chips: this.chips,
+      mtSpeed,
+      samThreat: this.sam.proximity,
+      powerUps: { ...this.powerUps },
+      muted: this.sound.isMuted(),
+      gameOverReason: this.gameOverReason,
+    };
+    this.hud.render(state);
+  }
+}
